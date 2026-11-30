@@ -114,7 +114,7 @@ df = grid.merge(W, on=["date", "hour"], how="left").merge(iso, on=["date", "hour
 for c in ["ev_total", "ev_parade", "ev_street"]: df[c] = df[c].fillna(0).astype(float)
 hol = holidays.country_holidays("US", subdiv="NY", years=range(START.year, END.year + 2))
 hd = pd.to_datetime(list(hol.keys()))
-df["dow"] = df.date.dt.dayofweek; df["month"] = df.date.dt.month; df["doy"] = df.date.dt.dayofyear
+df["dow"] = df.date.dt.day_of_week; df["month"] = df.date.dt.month; df["doy"] = df.date.dt.day_of_year
 df["doy_s"] = np.sin(2*np.pi*df.doy/365.25); df["doy_c"] = np.cos(2*np.pi*df.doy/365.25)
 df["holiday"] = df.date.isin(hd).astype(int)
 df["near_holiday"] = (df.date.isin(hd - pd.Timedelta(days=1)) | df.date.isin(hd + pd.Timedelta(days=1))).astype(int)
@@ -130,7 +130,7 @@ for tgt in ["load", "nyc"]:
     df[f"{tgt}_lag2"] = df[tgt].shift(48); df[f"{tgt}_lag7"] = df[tgt].shift(168)
     df[f"{tgt}_lag2_daymean"] = df.groupby("date")[tgt].transform("mean").shift(48)
 
-WEATHER = [c for c in df.columns if any(c.startswith(p + "_") for p in list(CITIES) + ["st"])] + ["cdd", "hdd", "temp_day_max", "temp_day_min", "temp_prev_day_mean"]
+WEATHER = [f"{c}_{v}" for c in list(CITIES) + ["st"] for v in WVARS] + ["cdd", "hdd", "temp_day_max", "temp_day_min", "temp_prev_day_mean"]
 CAL = ["hour", "dow", "month", "doy_s", "doy_c", "holiday", "near_holiday", "xmas_week"]
 EVENTS = ["ev_total", "ev_parade", "ev_street"]
 def lags(tgt): return [f"{tgt}_lag2", f"{tgt}_lag7", f"{tgt}_lag2_daymean"]
