@@ -143,9 +143,12 @@ ledger = json.load(open(LEDGER)) if os.path.exists(LEDGER) else (json.load(open(
 by = {e["date"]: e for e in ledger}
 tday = TARGET.strftime("%Y-%m-%d")
 entry = by.get(tday, {"date": tday})
-if entry.get("kind") != "live" or "actual" not in entry:
+# A live forecast is locked once made: later runs never change it, so the record can't be rewritten with hindsight.
+if entry.get("kind") != "live":
     entry.update({"kind": "live", "issued": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "model": pred, "operator": iso_for(TARGET)})
-    entry.pop("actual", None)
+    entry.pop("actual", None); entry.pop("score", None)
+elif not entry.get("operator"):
+    entry["operator"] = iso_for(TARGET)
 by[tday] = entry
 actual = {d.strftime("%Y-%m-%d"): g for d, g in grid.groupby("date")}
 def err(p, a):
@@ -160,6 +163,14 @@ for d, e in by.items():
         e["score"] = {src: {tgt: err(e[src][tgt], e["actual"][tgt]) for tgt in TARGETS} for src in ("model", "operator") if e.get(src)}
 ledger = sorted(by.values(), key=lambda e: e["date"])
 json.dump(ledger, open(LEDGER, "w"), separators=(",", ":"))
+with open(os.path.join(HERE, "history", "track_record.csv"), "w") as f:
+    f.write("date,kind,issued,area,model_error_pct,operator_error_pct,model_peak_mw,operator_peak_mw,actual_peak_mw\n")
+    for e in ledger:
+        if "score" not in e: continue
+        for tgt in TARGETS:
+            op = e.get("operator") or {}
+            f.write(f'{e["date"]},{e["kind"]},{e.get("issued","")},{"state" if tgt == "load" else "nyc"},{e["score"]["model"][tgt]["mape"]},'
+                    f'{e["score"].get("operator", {}).get(tgt, {}).get("mape", "")},{max(e["model"][tgt])},{max(op[tgt]) if op.get(tgt) else ""},{max(e["actual"][tgt])}\n')
 
 # ---------- site file ----------
 def summary(kind, days):

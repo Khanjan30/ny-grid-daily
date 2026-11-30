@@ -43,7 +43,7 @@ jobs:
         run: |
           git config user.name "grid-pulse-bot"
           git config user.email "grid-pulse-bot@users.noreply.github.com"
-          git add forecast/history/ledger.json forecast/history/backtest_seed.json forecast/lab_results.json public/forecast.json
+          git add forecast/history/ledger.json forecast/history/track_record.csv forecast/history/backtest_seed.json forecast/lab_results.json public/forecast.json
           git diff --cached --quiet && echo "nothing new" && exit 0
           git commit -m "Forecast for $(python -c 'import json;print(json.load(open("public/forecast.json"))["target"])')"
           git push
