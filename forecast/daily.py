@@ -192,7 +192,7 @@ site = {
                "nyc_parades": int(ev.loc[ev.date == TARGET, "ev_parade"].fillna(0).sum()) if len(ev) else 0},
     "trained_hours": int(len(df[df["load"].notna()])),
     "accuracy": {"live_30": summary("live", 30), "backtest": summary("backtest", 400)},
-    "history": [{"date": e["date"], "kind": e["kind"], "score": e.get("score"), "model": e.get("model"), "operator": e.get("operator"), "actual": e.get("actual")} for e in ledger[-120:]],
+    "history": [{"date": e["date"], "kind": e["kind"], "issued": e.get("issued"), "score": e.get("score"), "model": e.get("model"), "operator": e.get("operator"), "actual": e.get("actual")} for e in ledger[-120:]],
     "importance": lab.get("importance_plain", []), "lab": lab.get("results"),
 }
 json.dump(site, open(SITE_OUT, "w"), separators=(",", ":"))

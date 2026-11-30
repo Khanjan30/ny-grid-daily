@@ -107,6 +107,9 @@
   .badge.win{color:#0b0e14;background:var(--wind)}
   .when{font-weight:800;font-size:16px}
   .whensub{color:var(--ink3);font-size:12.5px;margin-bottom:10px}
+  .proof-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
+  .proof-actions a{text-decoration:none}
+  .ok{color:var(--wind);font-weight:700}
   @media(max-width:900px){
     .board{grid-template-columns:1fr}
     .tiles{grid-template-columns:repeat(2,1fr)}
@@ -217,6 +220,16 @@
     <div class="legend2"><span><i class="sq ours"></i>Our forecast</span><span><i class="dot op"></i>Grid operator</span><span><i class="sq bt"></i>Test run on past data (before going live)</span></div>
     <div class="tiles" id="fcTiles" style="margin:10px 0"></div>
     <svg id="fcTrack" class="fcsvg" role="img" aria-label="Daily forecast error over time"></svg>
+  </section>
+
+  <section class="card" style="margin-top:12px">
+    <div class="chart-head"><span class="chart-title">Proof: when each forecast was saved</span><span class="chart-sub">every live forecast is saved before its day starts and can never be changed</span></div>
+    <div class="proof-actions">
+      <a class="btn" id="proofCsv" href="https://raw.githubusercontent.com/Khanjan30/ny-grid-daily/main/forecast/history/track_record.csv" download="grid-pulse-track-record.csv">Download the full record (spreadsheet)</a>
+      <a class="btn" href="https://github.com/Khanjan30/ny-grid-daily/commits/main/forecast/history/ledger.json" target="_blank" rel="noopener">See GitHub's timestamped history</a>
+    </div>
+    <div class="tablewrap show" style="max-height:360px"><table id="proofTable"></table></div>
+    <p class="hint">Each morning an automatic job on GitHub saves tomorrow's forecast into a public file. GitHub records the exact time of every save, so anyone can check the forecast existed before the day began. Days marked "test run" were predicted after the fact from older data, to show how the model would have done; they are not part of the live record.</p>
   </section>
 
   <div class="board" style="margin-top:12px">
@@ -702,7 +715,7 @@ function renderFc(){
   inputRow(box, "NYC permitted events", n0(I.nyc_events) + (I.nyc_parades ? ` (${I.nyc_parades} parade${I.nyc_parades>1?"s":""})` : ""));
   if(op){ const opk = op.indexOf(Math.max(...op)); inputRow(box, "Grid operator's peak", `${gwv(op[opk])} GW, ${hr(opk)}`); }
   $("fcIssued").textContent = `Made ${F.issued.replace("T"," ").replace("Z"," UTC")}, trained on ${n0(F.trained_hours)} hours of history`;
-  renderPast(); renderTrack(); renderDrivers();
+  renderPast(); renderTrack(); renderDrivers(); renderProof();
 }
 function renderPast(){
   const F = FC.data, a = FC.area, H = F.history;
@@ -757,6 +770,33 @@ function renderTrack(){
   hit.addEventListener("click", ev => { const b = svg.getBoundingClientRect(); const i = Math.max(0, Math.min(n-1, Math.floor(((ev.clientX-b.left)*W/b.width - L)/bw)));
     FC.past = FC.data.history.indexOf(H[i]); renderPast(); renderTrack(); $("fcPast").scrollIntoView({behavior:"smooth", block:"center"}); });
 }
+function nyTime(iso){
+  const d = new Date(iso.replace("Z", ":00Z"));
+  return d.toLocaleString("en-US", {timeZone:"America/New_York", month:"short", day:"numeric", hour:"numeric", minute:"2-digit", timeZoneName:"short"});
+}
+function renderProof(){
+  const t = $("proofTable"); t.innerHTML = ""; const a = FC.area;
+  const hd = document.createElement("tr");
+  ["Forecast for", "Saved at", "Saved before the day began?", "Our error", "Operator's error"].forEach(h => { const th = document.createElement("th"); th.textContent = h; hd.appendChild(th); });
+  t.appendChild(hd);
+  const live = FC.data.history.filter(h => h.kind === "live").reverse();
+  const rows = live.length ? live : [];
+  rows.forEach(h => {
+    const tr = document.createElement("tr");
+    const issued = h.issued || (h.date === FC.data.target ? FC.data.issued : null);
+    const start = new Date(h.date + "T05:00:00Z"); // midnight in New York (winter); summer midnight is an hour earlier
+    const before = issued ? new Date(issued.replace("Z", ":00Z")) < new Date(start.getTime() - 3600e3) : null;
+    const sc = h.score;
+    const cells = [fmtD(h.date, true), issued ? nyTime(issued) : "n/a", before == null ? "n/a" : before ? "Yes" : "No",
+      sc ? `${sc.model[a].mape.toFixed(1)}%` : "Waiting for the day to end", sc && sc.operator ? `${sc.operator[a].mape.toFixed(1)}%` : ""];
+    cells.forEach((c,i) => { const td = document.createElement("td"); td.textContent = c; if(i === 2 && c === "Yes") td.className = "ok"; tr.appendChild(td); });
+    t.appendChild(tr);
+  });
+  if(!rows.length){ const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 5; td.textContent = "The first live forecast is being scored."; tr.appendChild(td); t.appendChild(tr); }
+  const bt = FC.data.history.filter(h => h.kind === "backtest").length;
+  const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 5; td.style.color = "var(--ink3)";
+  td.textContent = `Plus ${bt} test-run days shown in the track record above (not saved in advance).`; tr.appendChild(td); t.appendChild(tr);
+}
 function renderDrivers(){
   const box = $("fcDrivers"); box.innerHTML = ""; const R = FC.data.lab && FC.data.lab[FC.area];
   if(!R){ box.textContent = "Not measured yet."; return; }
@@ -774,6 +814,7 @@ function renderDrivers(){
 }
 
 (async () => {
+  const wantFc = location.hash.startsWith("#forecast");
   await load();
   bind();
   const [hd, hn, hm] = location.hash.startsWith("#forecast") ? [] : decodeURIComponent(location.hash.slice(1)).split("/");
@@ -783,7 +824,7 @@ function renderDrivers(){
   document.querySelectorAll("#fcArea button").forEach(b => b.onclick = () => { FC.area = b.dataset.a; renderFc(); });
   const stepPast = k => { const H = FC.data.history; let i = FC.past + k; while(H[i] && !H[i].actual) i += k; if(H[i]){ FC.past = i; renderPast(); renderTrack(); } };
   $("fcPrev").onclick = () => stepPast(-1); $("fcNext").onclick = () => stepPast(1);
-  if(location.hash.startsWith("#forecast")) openTab("fc");
+  if(wantFc) openTab("fc");
 })();
 </script>
 </body>
