@@ -3,6 +3,9 @@ name: Daily demand forecast
 on:
   schedule:
     - cron: "17 14 * * *"   # about 9 AM New York time, after yesterday's grid data is final
+  push:
+    branches: [main]
+    paths: ["forecast/*.py", "forecast/model_config.json", ".github/workflows/daily-forecast.yml"]
   workflow_dispatch:
     inputs:
       target_date:
@@ -28,6 +31,10 @@ jobs:
       - run: pip install pandas scikit-learn holidays
       - name: Build two years of grid data
         run: python build_data.py public
+      - name: First run only, test the model on the last 6 months of history
+        if: hashFiles('forecast/history/backtest_seed.json') == ''
+        working-directory: forecast
+        run: python lab.py --final
       - name: Retrain, forecast tomorrow, score past days
         env:
           TARGET_DATE: ${{ github.event.inputs.target_date }}
@@ -36,7 +43,7 @@ jobs:
         run: |
           git config user.name "grid-pulse-bot"
           git config user.email "grid-pulse-bot@users.noreply.github.com"
-          git add forecast/history/ledger.json public/forecast.json
+          git add forecast/history/ledger.json forecast/history/backtest_seed.json forecast/lab_results.json public/forecast.json
           git diff --cached --quiet && echo "nothing new" && exit 0
           git commit -m "Forecast for $(python -c 'import json;print(json.load(open("public/forecast.json"))["target"])')"
           git push

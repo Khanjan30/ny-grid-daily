@@ -221,7 +221,7 @@
 
   <div class="board" style="margin-top:12px">
     <section class="card">
-      <div class="chart-head"><span class="chart-title">What drives the forecast</span><span class="chart-sub">how much each input helps, from testing</span></div>
+      <div class="chart-head"><span class="chart-title">What drives the forecast</span><span class="chart-sub">how much worse the forecast gets without each input</span></div>
       <div id="fcDrivers"></div>
     </section>
     <aside class="card">
@@ -758,12 +758,19 @@ function renderTrack(){
     FC.past = FC.data.history.indexOf(H[i]); renderPast(); renderTrack(); $("fcPast").scrollIntoView({behavior:"smooth", block:"center"}); });
 }
 function renderDrivers(){
-  const box = $("fcDrivers"); box.innerHTML = ""; const D = (FC.data.importance || []).filter(d => d.share >= 0.5).slice(0, 8);
-  if(!D.length){ box.textContent = "Not measured yet."; return; }
-  const mx = D[0].share;
-  D.forEach(d => { const r = document.createElement("div"); r.className = "drv"; const n = document.createElement("span"); n.textContent = d.name;
-    const tr = document.createElement("div"); tr.className = "track"; const f = document.createElement("div"); f.className = "fill"; f.style.width = `${100*d.share/mx}%`; tr.appendChild(f);
-    const v = document.createElement("b"); v.textContent = `${Math.round(d.share)}%`; r.append(n, tr, v); box.appendChild(r); });
+  const box = $("fcDrivers"); box.innerHTML = ""; const R = FC.data.lab && FC.data.lab[FC.area];
+  if(!R){ box.textContent = "Not measured yet."; return; }
+  const m = k => R[k] ? R[k][0] : null, full = m("full model");
+  const rows = [["Our model, everything in", full, "--chpe"], ["Without the weather forecast", m("no weather"), "--gas"],
+    ["Without recent demand", m("no recent demand"), "--gas"], ["Without NYC events and parades", m("no events"), "--gas"],
+    ["Grid operator's forecast", m("grid operator forecast"), "--ink3"], ["Just copying the same hour last week", m("same hour last week"), "--ink3"]].filter(r => r[1] != null);
+  const mx = Math.max(...rows.map(r => r[1]));
+  rows.forEach(([name, v, c]) => { const r = document.createElement("div"); r.className = "drv"; const n = document.createElement("span"); n.textContent = name;
+    const tr = document.createElement("div"); tr.className = "track"; const f = document.createElement("div"); f.className = "fill"; f.style.width = `${100*v/mx}%`; f.style.background = cssv(c); tr.appendChild(f);
+    const b = document.createElement("b"); b.textContent = `${v.toFixed(1)}%`; r.append(n, tr, b); box.appendChild(r); });
+  const ev = m("no events"), hint = document.createElement("div"); hint.className = "hint";
+  hint.textContent = `Average hourly error over the last 6 months of testing, lower is better. ${ev != null && full != null ? (ev <= full ? "NYC events did not help here, so this model leaves them out." : "NYC events helped a little, so this model uses them.") : ""}`;
+  box.appendChild(hint);
 }
 
 (async () => {

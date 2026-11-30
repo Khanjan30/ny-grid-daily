@@ -32,11 +32,15 @@ def get(url, tries=6):
     raise err
 
 # ---------- 1. grid history from the site ----------
-index = json.loads(get(f"{SITE}/data/index.json"))
+LOCAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "data")
+def site_json(name):
+    f = os.path.join(LOCAL, name)
+    return json.load(open(f)) if os.path.exists(f) else json.loads(get(f"{SITE}/data/{name}"))
+index = site_json("index.json")
 series = index["series"]; days = [d["d"] for d in index["days"]]
 months = sorted({d[:7] for d in days})
 rows = []
-for m, obj in zip(months, ThreadPoolExecutor(8).map(lambda m: json.loads(get(f"{SITE}/data/{m}.json")), months)):
+for m, obj in zip(months, ThreadPoolExecutor(8).map(lambda m: site_json(f"{m}.json"), months)):
     for d, H in obj.items():
         for h, r in enumerate(H):
             rows.append({"date": d, "hour": h, "load": r[series.index("load")], "nyc": r[series.index("nyc")], "btm": r[series.index("solar")]})
@@ -221,7 +225,7 @@ PLAIN = [("lag", "Demand two days earlier and a week earlier"), ("temperature", 
          ("precip", "Rain"), ("snow", "Snow"), ("wind", "Wind"), ("ev_", "NYC events and parades"), ("doy", "Time of year"), ("month", "Time of year"), ("xmas", "Holidays"), ("temp_", "Temperature forecast")]
 groups = {}
 for f, v in imp.items():
-    name = next((n for k, n in PLAIN if k in f), "Other")
+    name = "NYC events and parades" if f.startswith("ev_") else next((n for k, n in PLAIN if k in f and k != "ev_"), "Other")
     groups[name] = groups.get(name, 0) + max(0, float(v))
 tot = sum(groups.values()) or 1
 plain = [{"name": k, "share": round(100 * v / tot, 1)} for k, v in sorted(groups.items(), key=lambda kv: -kv[1])]
