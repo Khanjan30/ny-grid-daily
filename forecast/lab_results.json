@@ -1,1 +1,202 @@
-{"results": {"load": {"full model": [2.64, 2.15, 4368], "no events": [2.64, 2.15, 4368], "no weather": [9.05, 8.46, 4368], "no recent demand": [3.49, 2.9, 4368], "same hour last week": [10.16, 9.44, 4368], "grid operator forecast": [2.81, 2.63, 4368]}, "nyc": {"full model": [2.54, 2.5, 4368], "no events": [2.57, 2.54, 4368], "no weather": [9.06, 9.32, 4368], "no recent demand": [3.54, 3.23, 4368], "same hour last week": [9.83, 10.25, 4368], "grid operator forecast": [2.77, 2.86, 4368]}}, "test_from": "2026-06-01", "test_to": "2026-11-29"}
+{
+ "results": {
+  "load": {
+   "full model": [
+    2.64,
+    2.15,
+    4368
+   ],
+   "no events": [
+    2.64,
+    2.15,
+    4368
+   ],
+   "no weather": [
+    9.05,
+    8.46,
+    4368
+   ],
+   "no recent demand": [
+    3.49,
+    2.9,
+    4368
+   ],
+   "same hour last week": [
+    10.16,
+    9.44,
+    4368
+   ],
+   "grid operator forecast": [
+    2.81,
+    2.63,
+    4368
+   ]
+  },
+  "nyc": {
+   "full model": [
+    2.54,
+    2.5,
+    4368
+   ],
+   "no events": [
+    2.57,
+    2.54,
+    4368
+   ],
+   "no weather": [
+    9.06,
+    9.32,
+    4368
+   ],
+   "no recent demand": [
+    3.54,
+    3.23,
+    4368
+   ],
+   "same hour last week": [
+    9.83,
+    10.25,
+    4368
+   ],
+   "grid operator forecast": [
+    2.77,
+    2.86,
+    4368
+   ]
+  }
+ },
+ "importance": {
+  "hour": 654.5,
+  "dow": 256.6,
+  "load_lag2": 222.3,
+  "load_lag7": 211.3,
+  "temp_day_max": 48.0,
+  "temp_prev_day_mean": 41.9,
+  "st_shortwave_radiation": 28.2,
+  "roch_shortwave_radiation": 14.2,
+  "holiday": 12.8,
+  "syr_shortwave_radiation": 12.6,
+  "west_shortwave_radiation": 8.5,
+  "st_cloud_cover": 7.0,
+  "nyc_apparent_temperature": 6.4,
+  "alb_apparent_temperature": 6.2,
+  "st_apparent_temperature": 6.1,
+  "nyc_shortwave_radiation": 5.6,
+  "alb_temperature_2m": 5.2,
+  "alb_shortwave_radiation": 4.1,
+  "li_shortwave_radiation": 3.3,
+  "near_holiday": 3.0,
+  "west_wind_speed_10m": 2.3,
+  "load_lag2_daymean": 1.7,
+  "syr_temperature_2m": 1.2,
+  "syr_apparent_temperature": 1.0,
+  "nyc_temperature_2m": 0.7,
+  "li_temperature_2m": 0.6,
+  "li_relative_humidity_2m": 0.5,
+  "nyc_cloud_cover": 0.5,
+  "nyc_relative_humidity_2m": 0.2,
+  "cdd": 0.2,
+  "nyc_precipitation": 0.2,
+  "st_relative_humidity_2m": 0.2,
+  "li_precipitation": 0.1,
+  "li_cloud_cover": 0.1,
+  "hdd": 0.1,
+  "st_temperature_2m": 0.1,
+  "west_precipitation": 0.1,
+  "nyc_wind_speed_10m": 0.0,
+  "nyc_snowfall": 0.0,
+  "alb_precipitation": 0.0,
+  "roch_snowfall": 0.0,
+  "li_snowfall": 0.0,
+  "month": 0.0,
+  "xmas_week": 0.0,
+  "syr_snowfall": 0.0,
+  "syr_precipitation": -0.0,
+  "west_snowfall": -0.0,
+  "roch_precipitation": -0.0,
+  "st_snowfall": -0.0,
+  "west_temperature_2m": -0.0,
+  "alb_snowfall": -0.1,
+  "west_apparent_temperature": -0.1,
+  "roch_apparent_temperature": -0.2,
+  "roch_temperature_2m": -0.2,
+  "doy_s": -0.4,
+  "alb_relative_humidity_2m": -0.4,
+  "alb_wind_speed_10m": -0.5,
+  "syr_cloud_cover": -0.6,
+  "syr_wind_speed_10m": -0.8,
+  "roch_wind_speed_10m": -1.1,
+  "roch_relative_humidity_2m": -1.1,
+  "st_wind_speed_10m": -1.2,
+  "roch_cloud_cover": -1.5,
+  "li_wind_speed_10m": -1.6,
+  "doy_c": -1.9,
+  "west_relative_humidity_2m": -1.9,
+  "st_precipitation": -2.0,
+  "west_cloud_cover": -2.1,
+  "alb_cloud_cover": -2.2,
+  "temp_day_min": -4.2,
+  "syr_relative_humidity_2m": -4.9,
+  "li_apparent_temperature": -5.6
+ },
+ "importance_plain": [
+  {
+   "name": "Hour of the day",
+   "share": 41.7
+  },
+  {
+   "name": "Demand two days earlier and a week earlier",
+   "share": 27.8
+  },
+  {
+   "name": "Day of the week",
+   "share": 16.4
+  },
+  {
+   "name": "Temperature forecast",
+   "share": 7.5
+  },
+  {
+   "name": "Sunshine",
+   "share": 4.9
+  },
+  {
+   "name": "Holidays",
+   "share": 1.0
+  },
+  {
+   "name": "Cloud cover",
+   "share": 0.5
+  },
+  {
+   "name": "Wind",
+   "share": 0.1
+  },
+  {
+   "name": "Humidity",
+   "share": 0.1
+  },
+  {
+   "name": "Rain",
+   "share": 0.0
+  },
+  {
+   "name": "How much cooling is needed (hot days)",
+   "share": 0.0
+  },
+  {
+   "name": "How much heating is needed (cold days)",
+   "share": 0.0
+  },
+  {
+   "name": "Snow",
+   "share": 0.0
+  },
+  {
+   "name": "Time of year",
+   "share": 0.0
+  }
+ ],
+ "test_from": "2026-06-01",
+ "test_to": "2026-11-29"
+}
