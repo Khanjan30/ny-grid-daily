@@ -21,7 +21,12 @@ DATASETS = {
     "flows": ("ExternalLimitsFlows", "{d}ExternalLimitsFlows.csv", "{m}ExternalLimitsFlows_csv.zip"),
     "pal": ("palIntegrated", "{d}palIntegrated.csv", "{m}palIntegrated_csv.zip"),
     "btm": ("btmactualforecast", "{d}BTMEstimatedActual.csv", "{m}BTMEstimatedActual_csv.zip"),
+    "price": ("rtlbmp", "{d}rtlbmp_zone.csv", "{m}rtlbmp_zone_csv.zip"),
 }
+ZONES = ["WEST", "GENESE", "CENTRL", "NORTH", "MHK VL", "CAPITL", "HUD VL", "MILLWD", "DUNWOD", "N.Y.C.", "LONGIL"]
+# weather stations for the temperature strip, weighted roughly by share of state demand
+CITIES = {"nyc": (40.71, -74.01, 0.36), "li": (40.79, -73.10, 0.14), "west": (42.89, -78.88, 0.10),
+          "roch": (43.16, -77.61, 0.07), "syr": (43.05, -76.15, 0.10), "alb": (42.65, -73.76, 0.23)}
 
 # External interfaces that together make up New York's net interchange.
 # SCH - HQ_IMPORT_EXPORT is left out: it is a subset of SCH - HQ - NY.
@@ -36,12 +41,14 @@ FUEL = {"Nuclear": "nuclear", "Hydro": "hydro", "Wind": "wind", "Other Renewable
 
 
 def get(url, tries=4):
+    import time as _t
     for i in range(tries):
         try:
             with urllib.request.urlopen(url, timeout=90) as r:
                 return r.read()
         except Exception as e:
             err = e
+            _t.sleep(10 * (i + 1) if "429" in str(e) else 1)
     raise err
 
 
@@ -113,6 +120,8 @@ for key, texts in results:
                     if r[2] == "N.Y.C.": put(key, r[0], "nyc", r[2], v)
                 elif key == "btm":
                     v = float(r[3]); put(key, r[0], "solar", r[2], v)
+                elif key == "price":
+                    if r[1] in ZONES: put(key, r[0], "p_" + r[1], r[1], float(r[3]))
             except ValueError:
                 pass
 
@@ -173,8 +182,55 @@ while d <= END:
 for m, days in by_month.items():
     with open(f"{OUT}/data/{m}.json", "w") as f:
         json.dump(days, f, separators=(",", ":"))
+
+# ---------- daily totals by source, so the two-year overview loads without every month file ----------
+SUM_KEYS = [("nuclear",), ("hydro",), ("wind",), ("otherren", "oil"), ("solar",), ("gas",), ("chpe",)]
+for x in index:
+    H = by_month[x["d"][:7]][x["d"]]
+    x["t"] = [round(sum(max(0, sum(r[SERIES.index(k)] for k in ks)) for r in H)) for ks in SUM_KEYS] + [round(sum(max(0, r[SERIES.index("imports")]) for r in H))]
+
+# ---------- extras: hourly price by zone and temperature ----------
+def fetch_temps():
+    import urllib.parse, time as _t
+    frames = {}
+    for c, (lat, lon, w) in CITIES.items():
+        hourly = {}
+        for base, extra in [("https://archive-api.open-meteo.com/v1/archive", {"start_date": START.isoformat(), "end_date": END.isoformat()}),
+                            ("https://api.open-meteo.com/v1/forecast", {"past_days": 10, "forecast_days": 1})]:
+            q = urllib.parse.urlencode({"latitude": lat, "longitude": lon, "hourly": "temperature_2m", "temperature_unit": "fahrenheit", "timezone": "America/New_York", **extra})
+            try:
+                j = json.loads(get(f"{base}?{q}"))
+                for t, v in zip(j["hourly"]["time"], j["hourly"]["temperature_2m"]):
+                    if v is not None and (base.startswith("https://archive") or t not in hourly): hourly[t] = v
+            except Exception as e:
+                print("weather miss", c, base, e, flush=True)
+            _t.sleep(1)
+        frames[c] = hourly
+    return frames
+try:
+    temps = fetch_temps()
+except Exception as e:
+    print("temperature skipped", e); temps = {}
+extras = defaultdict(dict)
+for x in index:
+    ds = x["d"]; hours = acc.get(ds, {})
+    price = []
+    for h in range(24):
+        hv = hours.get(h) or hours.get(h - 1) or {}
+        price.append([round(hv[f"p_{z}"][0] / hv[f"p_{z}"][1], 2) if f"p_{z}" in hv and hv[f"p_{z}"][1] else None for z in ZONES])
+    tn, ts_ = [], []
+    for h in range(24):
+        key = f"{ds}T{h:02d}:00"
+        vals = {c: temps.get(c, {}).get(key) for c in CITIES}
+        tn.append(None if vals["nyc"] is None else round(vals["nyc"], 1))
+        ok = [(v, CITIES[c][2]) for c, v in vals.items() if v is not None]
+        ts_.append(round(sum(v * w for v, w in ok) / sum(w for _, w in ok), 1) if ok else None)
+    extras[ds[:7]][ds] = {"price": price, "temp_nyc": tn, "temp_state": ts_}
+for m, days in extras.items():
+    with open(f"{OUT}/data/extra-{m}.json", "w") as f:
+        json.dump({"zones": ZONES, "days": days}, f, separators=(",", ":"))
 with open(f"{OUT}/data/index.json", "w") as f:
-    json.dump({"series": SERIES, "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "days": index}, f, separators=(",", ":"))
+    json.dump({"series": SERIES, "totals": ["nuclear", "hydro", "wind", "other", "solar", "gas", "chpe", "imports"], "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "days": index}, f, separators=(",", ":"))
 print("days", len(index), "months", len(by_month), flush=True)
 chk = [x["gen_check"] for x in index]
 print("gen/load ratio min/med/max", min(chk), sorted(chk)[len(chk)//2], max(chk))
