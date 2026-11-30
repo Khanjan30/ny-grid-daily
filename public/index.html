@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grid Pulse | New York power, hour by hour</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --page:#0b0e14; --surface:#12161f; --raise:#1a2030; --hair:#262d3d; --axis:#3a4256;
+    --ink:#eef1f7; --ink2:#9aa3b5; --ink3:#6c7488;
+    --nuclear:#e24d8b; --hydro:#338ced; --wind:#00a888; --solar:#d28e05;
+    --other:#8a93a6; --gas:#e76624; --chpe:#9887ef; --imports:#eb6263;
+    --focus:#9887ef;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--page);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+  main{max-width:1180px;margin:0 auto;padding:22px 16px 70px}
+  header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+  .brand{font-weight:800;font-size:22px;letter-spacing:-.01em}
+  .brand i{font-style:normal;color:var(--chpe)}
+  .tag{color:var(--ink2);font-size:14px}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 12px}
+  .seg{display:inline-flex;background:var(--surface);border:1px solid var(--hair);border-radius:10px;padding:3px}
+  .seg button{font:inherit;font-size:13.5px;font-weight:600;color:var(--ink2);background:none;border:0;border-radius:7px;padding:7px 12px;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--raise);color:var(--ink);box-shadow:inset 0 0 0 1px var(--axis)}
+  .btn{font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--hair);border-radius:10px;padding:8px 12px;cursor:pointer}
+  .btn:disabled{opacity:.35;cursor:default}
+  .btn.play[aria-pressed="true"]{border-color:var(--chpe);color:var(--chpe)}
+  input[type=date]{font:inherit;font-size:13.5px;color:var(--ink);background:var(--surface);border:1px solid var(--hair);border-radius:10px;padding:7px 10px}
+  .spacer{flex:1}
+  .range-label{font-weight:700;font-size:15px;white-space:nowrap}
+  button:focus-visible,input:focus-visible,.chip:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+  .tile{background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:12px 14px;min-width:0}
+  .tile .k{font-size:12px;color:var(--ink2);font-weight:600}
+  .tile .v{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:3px 0 1px}
+  .tile .s{font-size:12.5px;color:var(--ink3)}
+
+  .board{display:grid;grid-template-columns:1fr 270px;gap:12px}
+  .card{background:var(--surface);border:1px solid var(--hair);border-radius:16px;padding:14px}
+  .chart-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .chart-title{font-weight:700;font-size:15px}
+  .chart-sub{color:var(--ink3);font-size:12.5px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+  .chip{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);background:var(--raise);border:1px solid var(--hair);border-radius:999px;padding:5px 10px 5px 8px;cursor:pointer;user-select:none}
+  .chip .sw{width:10px;height:10px;border-radius:3px}
+  .chip[aria-pressed="false"]{color:var(--ink3);background:transparent}
+  .chip[aria-pressed="false"] .sw{background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--ink3)}
+  .scrub{font-size:13px;color:var(--ink2);min-height:20px;margin:2px 0 6px;font-variant-numeric:tabular-nums}
+  .scrub b{color:var(--ink);font-weight:700}
+  .chip.mini{font-weight:500;color:var(--ink2)}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  svg text{font-family:inherit}
+  .tick{fill:var(--ink3);font-size:11.5px;font-variant-numeric:tabular-nums}
+  #main{touch-action:pan-y;cursor:crosshair}
+  #main:focus:not(:focus-visible){outline:none}
+  .open-day{margin-top:10px;width:100%}
+
+  .readout .when{font-weight:800;font-size:16px}
+  .readout .whensub{color:var(--ink3);font-size:12.5px;margin-bottom:10px}
+  .row{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--hair)}
+  .row .key{height:3px;border-radius:2px}
+  .row .nm{font-size:12.5px;color:var(--ink2)}
+  .row .val{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
+  .row .val small{font-weight:500;color:var(--ink3);font-size:11.5px;margin-left:5px}
+  .row.off{opacity:.35}
+  .row.total{border-top:1px solid var(--axis)}
+  .bar100{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:4px 0 12px;gap:1px;background:var(--surface)}
+  .hint{color:var(--ink3);font-size:12px;margin-top:10px;line-height:1.45}
+
+  .ov-card{margin-top:12px}
+  #ov{touch-action:none;cursor:grab}
+  #ov.dragging{cursor:grabbing}
+  .tablewrap{margin-top:12px;max-height:420px;overflow:auto;display:none}
+  .tablewrap.show{display:block}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+  th,td{padding:6px 8px;border-bottom:1px solid var(--hair);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  th{position:sticky;top:0;background:var(--surface);color:var(--ink2);font-weight:600}
+  .foot{color:var(--ink3);font-size:12.5px;line-height:1.6;margin-top:22px}
+  .foot a{color:var(--ink2)}
+
+  @media(max-width:900px){
+    .board{grid-template-columns:1fr}
+    .tiles{grid-template-columns:repeat(2,1fr)}
+    .readout{order:2}
+  }
+  @media(max-width:520px){
+    main{padding:16px 12px 60px}
+    .tile .v{font-size:22px}
+    .seg button{padding:7px 9px}
+    .range-label{width:100%;order:-1;font-size:16px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">Grid <i>Pulse</i></div>
+    <div class="tag">New York's power supply, hour by hour, over the last two years</div>
+  </header>
+
+  <div class="controls" role="toolbar" aria-label="Time range">
+    <span class="range-label" id="rangeLabel"></span>
+    <div class="seg" id="presets">
+      <button data-days="1" aria-pressed="true">Day</button>
+      <button data-days="7">Week</button>
+      <button data-days="30">Month</button>
+      <button data-days="90">3 months</button>
+    </div>
+    <button class="btn" id="prev" aria-label="Back">&#8592;</button>
+    <input type="date" id="pick" aria-label="End date">
+    <button class="btn" id="next" aria-label="Forward">&#8594;</button>
+    <button class="btn play" id="play" aria-pressed="false" title="Step through time">&#9654; Play</button>
+    <span class="spacer"></span>
+    <div class="seg" id="mode">
+      <button data-mode="mw" aria-pressed="true">Megawatts</button>
+      <button data-mode="share">Share %</button>
+    </div>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="board">
+    <section class="card">
+      <div class="chart-head">
+        <span class="chart-title">Where the power came from</span>
+        <span class="chart-sub" id="mainSub"></span>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="scrub" id="scrub" aria-live="polite"></div>
+      <svg id="main" role="img" aria-label="Hourly supply by source"></svg>
+    </section>
+    <aside class="card readout" id="readout" aria-live="polite"></aside>
+  </div>
+
+  <section class="card ov-card">
+    <div class="chart-head">
+      <span class="chart-title">Two years at a glance</span>
+      <span class="chart-sub">Daily energy by source. Drag the window to move it, drag its edges to resize, or tap a day.</span>
+      <span class="spacer"></span>
+      <button class="btn" id="tableBtn" aria-expanded="false">Show table</button>
+    </div>
+    <svg id="ov" role="img" aria-label="Two-year daily energy by source with a selection window"></svg>
+    <div class="tablewrap" id="tablewrap"></div>
+  </section>
+
+  <p class="foot">
+    Data: <a href="https://mis.nyiso.com/public/">NYISO (New York Independent System Operator) public archive</a>.
+    Generation by fuel and flows on every power line into the state are 5-minute readings averaged to the hour; demand is the operator's hourly integrated load; rooftop solar is the operator's estimate.
+    The Québec cable is the CHPE (Champlain Hudson Power Express) line into New York City. "Other imports" is net flow on all other lines, shown as zero in hours when New York exported on balance.
+    "Other" is biomass, landfill gas, oil and similar small sources. Carbon-free counts nuclear, hydro, wind, solar and the Québec cable.
+    <span id="built"></span>
+  </p>
+</main>
+
+<script>
+const SRC = [
+  {k:"nuclear", name:"Nuclear",       v:"--nuclear", clean:true},
+  {k:"hydro",   name:"Hydro",         v:"--hydro",   clean:true},
+  {k:"wind",    name:"Wind",          v:"--wind",    clean:true},
+  {k:"solar",   name:"Rooftop solar", v:"--solar",   clean:true},
+  {k:"other",   name:"Other",         v:"--other"},
+  {k:"gas",     name:"Gas",           v:"--gas"},
+  {k:"chpe",    name:"Québec cable",  v:"--chpe",    clean:true},
+  {k:"imports", name:"Other imports", v:"--imports"},
+];
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COL = {}; SRC.forEach(s => COL[s.k] = cssv(s.v));
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], DOWL = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const dobj = d => { const [y,m,dd] = d.split("-").map(Number); return new Date(Date.UTC(y,m-1,dd)); };
+const fmtD = (d, withDow) => { const o = dobj(d); return `${withDow?DOW[o.getUTCDay()]+" ":""}${MON[o.getUTCMonth()]} ${o.getUTCDate()}, ${o.getUTCFullYear()}`; };
+const fmtDs = d => { const o = dobj(d); return `${MON[o.getUTCMonth()]} ${o.getUTCDate()}`; };
+const hr = h => h===0?"12 AM":h<12?`${h} AM`:h===12?"12 PM":`${h-12} PM`;
+const n0 = v => Math.round(v).toLocaleString("en-US");
+const gwh = mwh => mwh >= 100000 ? `${n0(mwh/1000)} GWh` : `${(mwh/1000).toFixed(1)} GWh`;
+
+const state = { end: 0, days: 1, mode: "mw", on: Object.fromEntries(SRC.map(s => [s.k, true])), hover: null, playing: null };
+let DAYS = [], IDX = {}, HOURS = {}, DAILY = [], OVDRAG = null;
+
+/* ---------- data ---------- */
+function rowOf(series, r){
+  const g = k => r[series.indexOf(k)] || 0;
+  return {
+    nuclear: Math.max(0,g("nuclear")), hydro: Math.max(0,g("hydro")), wind: Math.max(0,g("wind")),
+    solar: Math.max(0,g("solar")), other: Math.max(0,g("otherren")+g("oil")), gas: Math.max(0,g("gas")),
+    chpe: Math.max(0,g("chpe")), imports: Math.max(0,g("imports")), netImports: g("imports")+g("chpe"),
+    load: g("load"), nyc: g("nyc"), massena: g("hq_massena"), ne: g("ne_total"), pjm: g("pjm_total"), ontario: g("ontario"),
+  };
+}
+async function load(){
+  const index = await fetch("data/index.json").then(r => r.json());
+  DAYS = index.days; DAYS.forEach((d,i) => IDX[d.d] = i);
+  const months = [...new Set(DAYS.map(d => d.d.slice(0,7)))];
+  const got = await Promise.all(months.map(m => fetch(`data/${m}.json`).then(r => r.json())));
+  got.forEach(obj => { for(const [d,H] of Object.entries(obj)) HOURS[d] = H.map(r => rowOf(index.series, r)); });
+  DAILY = DAYS.map(d => { const t = {}; SRC.forEach(s => t[s.k] = 0); (HOURS[d.d]||[]).forEach(r => SRC.forEach(s => t[s.k] += r[s.k])); return t; });
+  $("built").textContent = `Covers ${fmtD(DAYS[0].d)} to ${fmtD(DAYS[DAYS.length-1].d)}. Updated ${index.built.replace("T"," ").replace("Z"," UTC")}.`;
+}
+
+/* ---------- state helpers ---------- */
+const startIdx = () => Math.max(0, state.end - state.days + 1);
+function rangeRows(){
+  const out = [];
+  for(let i = startIdx(); i <= state.end; i++){
+    const d = DAYS[i].d; (HOURS[d]||[]).forEach((r,h) => out.push({...r, d, h, di:i}));
+  }
+  return out;
+}
+function setRange(end, days, keepHash){
+  state.days = Math.max(1, Math.min(days, DAYS.length));
+  state.end = Math.max(state.days-1, Math.min(end, DAYS.length-1));
+  if(!keepHash) history.replaceState(null, "", `#${DAYS[state.end].d}/${state.days}/${state.mode}`);
+  render();
+}
+const visible = () => SRC.filter(s => state.on[s.k]);
+
+/* ---------- svg helpers ---------- */
+function el(tag, attrs, parent){ const e = document.createElementNS(NS, tag); for(const k in attrs) e.setAttribute(k, attrs[k]); if(parent) parent.appendChild(e); return e; }
+function niceStep(v){ if(v<=0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const m = v/p; return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p; }
+function niceTop(v, k){ let best = null; const e = Math.floor(Math.log10(Math.max(v,1e-9))); for(let q = e-2; q <= e; q++) for(const m of [1,2,2.5,5]){ const st = m*Math.pow(10,q), t = Math.ceil(v/st); if(t < 2 || t > (k||5)) continue; const top = t*st; if(!best || top < best.top - 1e-9 || (Math.abs(top-best.top) < 1e-9 && st > best.step)) best = {top, step: st}; } return best || {top: niceStep(v), step: niceStep(v)/2}; }
+function niceMax(v){ if(v<=0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const m = v/p; return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p; }
+
+/* ---------- main chart ---------- */
+let MAIN = null;
+const DAILY_FROM = 15; // ranges this long or longer show one bar per day
+function buildPoints(rows){
+  if(state.days < DAILY_FROM) return rows;
+  const out = [];
+  for(let i = startIdx(); i <= state.end; i++){
+    const H = HOURS[DAYS[i].d] || [], p = {d: DAYS[i].d, di: i, h: null, load: 0, nyc: 0};
+    SRC.forEach(s => p[s.k] = 0);
+    H.forEach(r => { SRC.forEach(s => p[s.k] += r[s.k]); p.load += r.load; p.nyc += r.nyc; });
+    out.push(p);
+  }
+  return out;
+}
+function drawMain(){
+  const svg = $("main"); svg.innerHTML = "";
+  const W = Math.max(300, svg.parentNode.clientWidth - 28), small = W < 560;
+  const H = small ? Math.round(W*0.95) : Math.round(Math.min(440, W*0.5));
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const L = small?34:46, R = 6, T = 10, B = 26, iw = W-L-R, ih = H-T-B;
+  const rows = rangeRows(), pts = buildPoints(rows), n = pts.length;
+  const daily = state.days >= DAILY_FROM, share = state.mode === "share";
+  const vis = visible();
+  const tot = pts.map(p => vis.reduce((a,s) => a + p[s.k], 0));
+  const scale = daily ? 1000 : 1; // daily bars in GWh, hourly areas in MW
+  const nt = share ? {top:100, step:25} : niceTop(Math.max(...tot) / scale * 1.03, small?6:8);
+  const yMax = nt.top;
+  const bw = iw / n, gap = daily ? Math.min(3, bw*0.25) : 0;
+  const x = i => daily ? L + bw*i + bw/2 : L + (n<=1 ? 0 : iw*i/(n-1));
+  const y = v => T + ih*(1 - v/yMax);
+  const val = (p,i,k) => share ? (tot[i] ? 100*p[k]/tot[i] : 0) : p[k]/scale;
+
+  const g = el("g", {}, svg);
+  for(let v = 0; v <= yMax + 1e-6; v += nt.step){
+    el("line", {x1:L, x2:W-R, y1:y(v), y2:y(v), stroke: v===0 ? cssv("--axis") : cssv("--hair"), "stroke-width":1}, g);
+    const t = el("text", {x:L-6, y:y(v)+4, "text-anchor":"end", class:"tick"}, g);
+    t.textContent = share ? `${v}%` : daily ? `${+v.toFixed(1)}` : (v>=1000 ? `${+(v/1000).toFixed(1)}${small?"":" GW"}` : v);
+  }
+  // x labels
+  pts.forEach((p,i) => {
+    let label = null;
+    if(!daily && state.days === 1){ if(p.h % (small?6:3) === 0) label = p.h===12 ? "Noon" : hr(p.h); }
+    else if(!daily){ if(p.h === 0){ const o = dobj(p.d); label = `${DOW[o.getUTCDay()]} ${o.getUTCDate()}`; el("line", {x1:x(i), x2:x(i), y1:T, y2:T+ih, stroke:cssv("--hair")}, g); if(small && (p.di - startIdx()) % 2) label = null; } }
+    else { const every = n <= 31 ? (small?7:5) : n <= 62 ? (small?14:7) : (small?30:14); if((p.di - startIdx()) % every === 0) label = fmtDs(p.d); }
+    if(label){ const t = el("text", {x:x(i), y:H-8, "text-anchor": (!daily && i===0) ? "start" : "middle", class:"tick"}, g); t.textContent = label; }
+  });
+
+  if(daily && !share){ const ut = el("text", {x:L+4, y:T+12, class:"tick"}, svg); ut.textContent = "GWh per day"; }
+  const marks = el("g", {}, svg);
+  if(daily){
+    pts.forEach((p,i) => {
+      let b = 0; const col = el("g", {"data-i": i}, marks);
+      vis.forEach(s => { const v = val(p,i,s.k); if(v <= 0) return;
+        const yt = y(b+v), yb = y(b);
+        el("rect", {x: L + bw*i + gap/2, y: yt, width: Math.max(1, bw-gap), height: Math.max(0, yb-yt-1), fill: COL[s.k]}, col);
+        b += v; });
+    });
+  } else {
+    const base = new Array(n).fill(0);
+    for(const s of vis){
+      const top = pts.map((p,i) => base[i] + val(p,i,s.k));
+      let d = `M${x(0)},${y(top[0])}`;
+      for(let i=1;i<n;i++) d += `L${x(i)},${y(top[i])}`;
+      for(let i=n-1;i>=0;i--) d += `L${x(i)},${y(base[i])}`;
+      el("path", {d: d+"Z", fill: COL[s.k], stroke: cssv("--surface"), "stroke-width": 1, "stroke-linejoin":"round"}, marks);
+      for(let i=0;i<n;i++) base[i] = top[i];
+    }
+  }
+  const cross = el("g", {opacity:0, "pointer-events":"none"}, svg);
+  const vline = el("line", {y1:T, y2:T+ih, stroke:cssv("--ink"), "stroke-width":1, opacity:.7}, cross);
+  const hit = el("rect", {x:L, y:T, width:iw, height:ih, fill:"transparent"}, svg);
+
+  MAIN = {rows, pts, daily, n};
+  const idxAt = ev => { const b = svg.getBoundingClientRect(); const vx = (ev.clientX - b.left) * W / b.width;
+    return Math.max(0, Math.min(n-1, daily ? Math.floor((vx-L)/bw) : Math.round((vx-L)/iw*(n-1)))); };
+  const showAt = i => {
+    state.hover = i;
+    if(daily){ marks.querySelectorAll("g").forEach(c => c.setAttribute("opacity", +c.dataset.i === i ? 1 : .6)); }
+    else { cross.setAttribute("opacity", 1); vline.setAttribute("x1", x(i)); vline.setAttribute("x2", x(i)); }
+    renderReadout();
+  };
+  const clear = () => { state.hover = null; cross.setAttribute("opacity",0); marks.querySelectorAll("g").forEach(c => c.removeAttribute("opacity")); renderReadout(); };
+  hit.addEventListener("pointermove", ev => showAt(idxAt(ev)));
+  hit.addEventListener("pointerdown", ev => showAt(idxAt(ev)));
+  hit.addEventListener("pointerleave", ev => { if(ev.pointerType === "mouse" && !daily) clear(); });
+  if(daily) hit.addEventListener("dblclick", ev => { const i = idxAt(ev); setRange(pts[i].di, 1); });
+  svg.tabIndex = 0;
+  svg.onkeydown = ev => {
+    if(ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    ev.preventDefault(); ev.stopPropagation();
+    const i = state.hover == null ? 0 : state.hover + (ev.key==="ArrowRight"?1:-1);
+    showAt(Math.max(0, Math.min(n-1, i)));
+  };
+  svg.onblur = () => { if(!daily) clear(); };
+  $("mainSub").textContent = share ? (daily ? "share of each day's supply" : "share of supply each hour")
+    : daily ? "energy each day, gigawatt-hours" : "megawatts, each hour";
+}
+
+/* ---------- readout ---------- */
+function renderScrub(){
+  const sc = $("scrub"); sc.textContent = "";
+  const pts = MAIN.pts;
+  const pick = state.hover != null ? [pts[state.hover]] : pts;
+  const sum = k => pick.reduce((a,r) => a + r[k], 0);
+  const tot = SRC.reduce((a,s) => a + sum(s.k), 0) || 1, clean = SRC.filter(s => s.clean).reduce((a,s) => a + sum(s.k), 0);
+  const top = [...SRC].sort((a,b) => sum(b.k) - sum(a.k))[0];
+  let parts;
+  if(state.hover == null) parts = [[MAIN.daily ? "Tap or drag across the bars to read any day" : "Tap or drag across the chart to read any hour"]];
+  else {
+    const p = pick[0];
+    const when = MAIN.daily ? fmtD(p.d, true) : `${hr(p.h)}${state.days>1 ? ", "+fmtDs(p.d) : ""}`;
+    parts = [[when], ["Carbon-free ", `${Math.round(100*clean/tot)}%`], [`Biggest: ${top.name} `, `${Math.round(100*sum(top.k)/tot)}%`], ["Total supplied ", MAIN.daily ? gwh(tot) : `${(tot/1000).toFixed(1)} GW`]];
+  }
+  parts.forEach((pp,i) => { if(i) sc.appendChild(document.createTextNode("  ·  ")); sc.appendChild(document.createTextNode(pp[0])); if(pp[1]){ const b = document.createElement("b"); b.textContent = pp[1]; sc.appendChild(b); } });
+}
+function renderReadout(){
+  renderScrub();
+  const box = $("readout"); box.innerHTML = "";
+  const pts = MAIN.pts, hovering = state.hover != null;
+  const perHour = hovering && !MAIN.daily;
+  let vals, when, whensub, load, nyc;
+  if(hovering){
+    const p = pts[state.hover];
+    vals = Object.fromEntries(SRC.map(s => [s.k, p[s.k]]));
+    when = MAIN.daily ? fmtD(p.d, true) : `${hr(p.h)} to ${hr((p.h+1)%24)}`;
+    whensub = MAIN.daily ? "Whole day" : fmtD(p.d, true);
+    load = p.load; nyc = p.nyc;
+  } else {
+    vals = Object.fromEntries(SRC.map(s => [s.k, pts.reduce((a,r) => a + r[s.k], 0)]));
+    when = state.days === 1 ? "Whole day" : `${state.days} days`;
+    whensub = state.days === 1 ? fmtD(DAYS[state.end].d, true) : `${fmtD(DAYS[startIdx()].d)} to ${fmtD(DAYS[state.end].d)}`;
+    load = pts.reduce((a,r) => a + r.load, 0); nyc = pts.reduce((a,r) => a + r.nyc, 0);
+  }
+  const fmt = v => perHour ? `${n0(v)} MW` : gwh(v);
+  const visTot = visible().reduce((a,s) => a + vals[s.k], 0) || 1;
+  const head = document.createElement("div"); head.className = "when"; head.textContent = when; box.appendChild(head);
+  const sub = document.createElement("div"); sub.className = "whensub"; sub.textContent = whensub; box.appendChild(sub);
+  const bar = document.createElement("div"); bar.className = "bar100";
+  visible().forEach(s => { const seg = document.createElement("span"); seg.style.background = COL[s.k]; seg.style.width = `${100*vals[s.k]/visTot}%`; bar.appendChild(seg); });
+  box.appendChild(bar);
+  [...SRC].reverse().forEach(s => {
+    const row = document.createElement("div"); row.className = "row" + (state.on[s.k] ? "" : " off");
+    const key = document.createElement("span"); key.className = "key"; key.style.background = COL[s.k];
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = s.name;
+    const v = document.createElement("span"); v.className = "val"; v.textContent = fmt(vals[s.k]);
+    const pc = document.createElement("small"); pc.textContent = state.on[s.k] ? `${Math.round(100*vals[s.k]/visTot)}%` : "hidden";
+    v.appendChild(pc); row.append(key, nm, v); box.appendChild(row);
+  });
+  const add = (label, text) => { const row = document.createElement("div"); row.className = "row total"; const k = document.createElement("span"); const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = label; const v = document.createElement("span"); v.className = "val"; v.textContent = text; row.append(k, nm, v); box.appendChild(row); };
+  add("Total supplied", fmt(SRC.reduce((a,s) => a + vals[s.k], 0)));
+  add("Drawn from the grid", fmt(load));
+  add("New York City, from the grid", fmt(nyc));
+  if(hovering && MAIN.daily){
+    const di = pts[state.hover].di, ob = document.createElement("button"); ob.className = "btn open-day"; ob.textContent = "Open this day hour by hour";
+    ob.onclick = () => { setRange(di, 1); window.scrollTo({top:0, behavior:"smooth"}); }; box.appendChild(ob);
+  }
+  const hint = document.createElement("div"); hint.className = "hint";
+  hint.textContent = "Total supplied is a bit higher than what was drawn from the grid because rooftop solar is used right where it is made, plus small losses on the wires.";
+  box.appendChild(hint);
+}
+
+/* ---------- tiles ---------- */
+function tile(k, v, s){ const t = document.createElement("div"); t.className = "tile"; [["k",k],["v",v],["s",s]].forEach(([c,txt]) => { const e = document.createElement("div"); e.className = c; e.textContent = txt; t.appendChild(e); }); return t; }
+function renderTiles(){
+  const rows = MAIN.rows, box = $("tiles"); box.innerHTML = "";
+  const sum = k => rows.reduce((a,r) => a + r[k], 0);
+  const supply = SRC.reduce((a,s) => a + sum(s.k), 0) || 1;
+  const clean = SRC.filter(s => s.clean).reduce((a,s) => a + sum(s.k), 0);
+  let pk = 0; rows.forEach((r,i) => { if(r.load > rows[pk].load) pk = i; });
+  const p = rows[pk];
+  const chpe = sum("chpe"), full = rows.filter(r => r.chpe >= 1240).length;
+  const gas = sum("gas");
+  box.append(
+    tile("Carbon-free share", `${Math.round(100*clean/supply)}%`, `Gas supplied ${Math.round(100*gas/supply)}%`),
+    tile("Peak demand", `${(p.load/1000).toFixed(1)} GW`, `${hr(p.h)}${state.days>1 ? ", "+fmtDs(p.d) : ""}`),
+    tile("Québec cable", gwh(chpe), chpe ? `At full 1,250 MW for ${full} of ${rows.length} hours` : "No deliveries in this range"),
+    tile("New York City used", gwh(sum("nyc")), chpe ? `The cable covered ${Math.round(100*chpe/sum("nyc"))}%` : `${Math.round(100*sum("nyc")/sum("load"))}% of the state's demand`)
+  );
+}
+
+/* ---------- chips ---------- */
+function renderChips(){
+  const box = $("chips"); box.innerHTML = "";
+  SRC.forEach(s => {
+    const b = document.createElement("button"); b.className = "chip"; b.setAttribute("aria-pressed", state.on[s.k]);
+    const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = COL[s.k];
+    b.append(sw, document.createTextNode(s.name));
+    b.title = "Click to hide or show. Double-click to show only this.";
+    b.onclick = () => { state.on[s.k] = !state.on[s.k]; if(!visible().length) state.on[s.k] = true; render(); };
+    b.ondblclick = () => { SRC.forEach(o => state.on[o.k] = o.k === s.k); render(); };
+    box.appendChild(b);
+  });
+  if(visible().length < SRC.length){
+    const all = document.createElement("button"); all.className = "chip mini"; all.textContent = "Show all";
+    all.onclick = () => { SRC.forEach(o => state.on[o.k] = true); render(); };
+    box.appendChild(all);
+  }
+}
+
+/* ---------- overview with brush ---------- */
+function drawOverview(){
+  const svg = $("ov"); svg.innerHTML = "";
+  const W = Math.max(300, svg.parentNode.clientWidth - 28), small = W < 560, H = small ? 120 : 150;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const L = small?30:40, R = 6, T = 6, B = 22, iw = W-L-R, ih = H-T-B, n = DAYS.length;
+  const vis = visible();
+  const tot = DAILY.map(t => vis.reduce((a,s) => a + t[s.k], 0));
+  const ntop = niceTop(Math.max(...tot)/1000*1.02, 2), yMax = ntop.top;
+  const x = i => L + iw*i/(n-1), y = v => T + ih*(1 - v/yMax);
+  el("line", {x1:L, x2:W-R, y1:y(0), y2:y(0), stroke:cssv("--axis")}, svg);
+  [...Array(Math.round(yMax/ntop.step)).keys()].map(k => (k+1)*ntop.step).forEach(v => { el("line", {x1:L, x2:W-R, y1:y(v), y2:y(v), stroke:cssv("--hair")}, svg); const t = el("text", {x:L-5, y:y(v)+4, "text-anchor":"end", class:"tick"}, svg); t.textContent = v; });
+  DAYS.forEach((d,i) => { if(d.d.endsWith("-01") && (+d.d.slice(5,7)) % (small?6:3) === 1){ const t = el("text", {x:x(i), y:H-6, "text-anchor":"middle", class:"tick"}, svg); t.textContent = `${MON[+d.d.slice(5,7)-1]} '${d.d.slice(2,4)}`; } });
+  const base = new Array(n).fill(0);
+  for(const s of vis){
+    let d = `M${x(0)},${y((base[0]+DAILY[0][s.k])/1000)}`;
+    for(let i=1;i<n;i++) d += `L${x(i)},${y((base[i]+DAILY[i][s.k])/1000)}`;
+    for(let i=n-1;i>=0;i--) d += `L${x(i)},${y(base[i]/1000)}`;
+    el("path", {d:d+"Z", fill:COL[s.k], stroke:cssv("--surface"), "stroke-width":.4, opacity:.9}, svg);
+    for(let i=0;i<n;i++) base[i] += DAILY[i][s.k];
+  }
+  const yl = el("text", {x:L+4, y:T+12, class:"tick"}, svg); yl.textContent = "GWh per day";
+  // dim outside the window
+  const s0 = startIdx(), s1 = state.end;
+  const wx0 = x(s0) - (n>1 ? iw/(n-1)/2 : 0), wx1 = x(s1) + (n>1 ? iw/(n-1)/2 : 0);
+  const shade = cssv("--page");
+  el("rect", {x:L, y:T, width:Math.max(0,wx0-L), height:ih, fill:shade, opacity:.42}, svg);
+  el("rect", {x:wx1, y:T, width:Math.max(0,W-R-wx1), height:ih, fill:shade, opacity:.42}, svg);
+  const win = el("rect", {x:wx0, y:T, width:Math.max(3, wx1-wx0), height:ih, fill:"none", stroke:cssv("--ink"), "stroke-width":1.5, rx:3}, svg);
+  const handleW = small ? 14 : 10;
+  const hl = el("rect", {x:wx0-handleW/2, y:T+ih/2-14, width:handleW/2+2, height:28, rx:3, fill:cssv("--ink"), opacity:.9}, svg);
+  const hrr = el("rect", {x:wx1-2, y:T+ih/2-14, width:handleW/2+2, height:28, rx:3, fill:cssv("--ink"), opacity:.9}, svg);
+  hl.style.cursor = hrr.style.cursor = "ew-resize";
+
+  const dayAt = ev => { const b = svg.getBoundingClientRect(); const vx = (ev.clientX - b.left) * W / b.width; return Math.max(0, Math.min(n-1, Math.round((vx-L)/iw*(n-1)))); };
+  svg.onpointerdown = ev => {
+    const i = dayAt(ev), b = svg.getBoundingClientRect(), vx = (ev.clientX - b.left) * W / b.width;
+    const grab = small ? 16 : 9;
+    let kind = "move";
+    if(Math.abs(vx - wx0) < grab) kind = "left"; else if(Math.abs(vx - wx1) < grab) kind = "right";
+    else if(i < s0 || i > s1){
+      const len = state.days, ne = Math.max(len-1, Math.min(n-1, i + Math.floor((len-1)/2)));
+      OVDRAG = {kind:"move", i0:i, s0:ne-len+1, s1:ne, moved:true};
+      svg.setPointerCapture(ev.pointerId); stopPlay(); setRange(ne, len, true); svg.classList.add("dragging"); return;
+    }
+    OVDRAG = {kind, i0:i, s0, s1, moved:false};
+    svg.setPointerCapture(ev.pointerId); svg.classList.add("dragging");
+  };
+  svg.onpointermove = ev => {
+    const drag = OVDRAG; if(!drag) return;
+    const i = dayAt(ev); if(i !== drag.i0) drag.moved = true; if(!drag.moved) return;
+    stopPlay();
+    if(drag.kind === "move"){ const len = drag.s1 - drag.s0 + 1; let ne = drag.s1 + (i - drag.i0); ne = Math.max(len-1, Math.min(n-1, ne)); state.end = ne; state.days = len; }
+    else if(drag.kind === "left"){ const ns = Math.min(i, drag.s1); state.days = Math.min(120, drag.s1 - ns + 1); state.end = drag.s1; }
+    else if(drag.kind === "right"){ const ne = Math.max(i, drag.s0); state.end = ne; state.days = Math.min(120, ne - drag.s0 + 1); }
+    render(true);
+  };
+  svg.onpointerup = ev => {
+    const drag = OVDRAG; if(!drag) return;
+    OVDRAG = null;
+    if(!drag.moved && drag.kind === "move"){ const i = dayAt(ev); const len = state.days; setRange(Math.min(n-1, i + Math.floor((len-1)/2)), len); }
+    else setRange(state.end, state.days);
+    svg.classList.remove("dragging");
+  };
+}
+
+/* ---------- table ---------- */
+function renderTable(){
+  const wrap = $("tablewrap"); if(!wrap.classList.contains("show")) return;
+  wrap.innerHTML = "";
+  const t = document.createElement("table"), hd = document.createElement("tr");
+  const byDay = state.days > 2;
+  [byDay ? "Day" : "Hour", ...SRC.map(s => s.name), "Demand"].forEach(h => { const th = document.createElement("th"); th.textContent = h + (h===(byDay?"Day":"Hour") ? "" : byDay ? " (GWh)" : " (MW)"); hd.appendChild(th); });
+  t.appendChild(hd);
+  if(byDay){
+    for(let i = startIdx(); i <= state.end; i++){
+      const tr = document.createElement("tr"), H = HOURS[DAYS[i].d];
+      const cells = [fmtD(DAYS[i].d, true), ...SRC.map(s => (H.reduce((a,r)=>a+r[s.k],0)/1000).toFixed(1)), (H.reduce((a,r)=>a+r.load,0)/1000).toFixed(1)];
+      cells.forEach(c => { const td = document.createElement("td"); td.textContent = c; tr.appendChild(td); }); t.appendChild(tr);
+    }
+  } else {
+    MAIN.rows.forEach(r => { const tr = document.createElement("tr"); [`${fmtDs(r.d)} ${hr(r.h)}`, ...SRC.map(s => n0(r[s.k])), n0(r.load)].forEach(c => { const td = document.createElement("td"); td.textContent = c; tr.appendChild(td); }); t.appendChild(tr); });
+  }
+  wrap.appendChild(t);
+}
+
+/* ---------- controls ---------- */
+function renderControls(){
+  document.querySelectorAll("#presets button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.days === state.days));
+  document.querySelectorAll("#mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === state.mode));
+  const pick = $("pick"); pick.value = DAYS[state.end].d;
+  $("prev").disabled = startIdx() <= 0; $("next").disabled = state.end >= DAYS.length-1;
+  $("rangeLabel").textContent = state.days === 1 ? fmtD(DAYS[state.end].d, true) : `${fmtDs(DAYS[startIdx()].d)} to ${fmtD(DAYS[state.end].d)}`;
+}
+function render(fast){
+  state.hover = null;
+  renderControls(); renderChips(); drawMain(); renderReadout(); renderTiles(); drawOverview();
+  if(!fast) renderTable();
+}
+function stopPlay(){ if(state.playing){ clearInterval(state.playing); state.playing = null; $("play").setAttribute("aria-pressed","false"); $("play").innerHTML = "&#9654; Play"; } }
+function bind(){
+  const pick = $("pick"); pick.min = DAYS[0].d; pick.max = DAYS[DAYS.length-1].d;
+  pick.onchange = () => { if(IDX[pick.value] != null){ stopPlay(); setRange(IDX[pick.value], state.days); } };
+  document.querySelectorAll("#presets button").forEach(b => b.onclick = () => { stopPlay(); setRange(state.end, +b.dataset.days); });
+  document.querySelectorAll("#mode button").forEach(b => b.onclick = () => { state.mode = b.dataset.mode; setRange(state.end, state.days); });
+  $("prev").onclick = () => { stopPlay(); setRange(state.end - state.days, state.days); };
+  $("next").onclick = () => { stopPlay(); setRange(state.end + state.days, state.days); };
+  $("play").onclick = () => {
+    if(state.playing){ stopPlay(); return; }
+    if(state.end >= DAYS.length-1) setRange(state.days-1, state.days);
+    $("play").setAttribute("aria-pressed","true"); $("play").innerHTML = "&#10073;&#10073; Pause";
+    state.playing = setInterval(() => { if(state.end >= DAYS.length-1){ stopPlay(); return; } setRange(state.end + 1, state.days); }, state.days > 7 ? 180 : 450);
+  };
+  $("tableBtn").onclick = () => { const w = $("tablewrap"); const show = !w.classList.contains("show"); w.classList.toggle("show", show); $("tableBtn").setAttribute("aria-expanded", show); $("tableBtn").textContent = show ? "Hide table" : "Show table"; renderTable(); };
+  document.addEventListener("keydown", e => {
+    if(e.target.tagName === "INPUT" || e.target.id === "main") return;
+    if(e.key === "ArrowLeft"){ stopPlay(); setRange(state.end - 1, state.days); }
+    if(e.key === "ArrowRight"){ stopPlay(); setRange(state.end + 1, state.days); }
+  });
+  let lw = innerWidth, t; addEventListener("resize", () => { if(innerWidth === lw) return; lw = innerWidth; clearTimeout(t); t = setTimeout(() => render(), 120); });
+}
+
+(async () => {
+  await load();
+  bind();
+  const [hd, hn, hm] = decodeURIComponent(location.hash.slice(1)).split("/");
+  if(hm === "share") state.mode = "share";
+  setRange(IDX[hd] != null ? IDX[hd] : DAYS.length-1, +hn || 1);
+})();
+</script>
+</body>
+</html>
