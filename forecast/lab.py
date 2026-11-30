@@ -21,11 +21,14 @@ CITIES = {  # name: (lat, lon, weight ~ share of state demand)
 WVARS = ["temperature_2m", "apparent_temperature", "relative_humidity_2m", "cloud_cover",
          "shortwave_radiation", "precipitation", "snowfall", "wind_speed_10m"]
 
-def get(url, tries=4):
+import time, os
+def get(url, tries=6):
     for i in range(tries):
         try:
             with urllib.request.urlopen(url, timeout=120) as r: return r.read()
-        except Exception as e: err = e
+        except Exception as e:
+            err = e
+            time.sleep(15 * (i + 1) if "429" in str(e) else 2)
     raise err
 
 # ---------- 1. grid history from the site ----------
@@ -74,10 +77,15 @@ def weather(city):
     w = w.groupby("ts", as_index=False).mean()
     w.columns = ["ts"] + [f"{city}_{c}" for c in w.columns[1:]]
     return w
-W = None
-for w in ThreadPoolExecutor(6).map(weather, CITIES):
-    W = w if W is None else W.merge(w, on="ts", how="outer")
-W["date"] = W.ts.dt.normalize(); W["hour"] = W.ts.dt.hour; W = W.drop(columns="ts").groupby(["date","hour"], as_index=False).mean()
+if os.path.exists("weather_cache.csv"):
+    W = pd.read_csv("weather_cache.csv", parse_dates=["date"])
+else:
+    W = None
+    for c in CITIES:
+        w = weather(c); time.sleep(3)
+        W = w if W is None else W.merge(w, on="ts", how="outer")
+    W["date"] = W.ts.dt.normalize(); W["hour"] = W.ts.dt.hour; W = W.drop(columns="ts").groupby(["date","hour"], as_index=False).mean()
+    W.to_csv("weather_cache.csv", index=False)
 for v in WVARS:
     W[f"st_{v}"] = sum(W[f"{c}_{v}"] * CITIES[c][2] for c in CITIES)
 print("weather rows", len(W), "nulls", int(W.isna().sum().sum()), flush=True)
