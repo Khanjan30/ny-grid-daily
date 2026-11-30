@@ -1,0 +1,6 @@
+{
+  "buildCommand": "python3 build_data.py public",
+  "outputDirectory": "public",
+  "installCommand": "echo skip",
+  "framework": null
+}

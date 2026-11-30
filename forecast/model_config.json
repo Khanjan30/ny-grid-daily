@@ -1,0 +1,5 @@
+{
+  "params": {"max_iter": 600, "learning_rate": 0.05, "max_leaf_nodes": 48, "l2_regularization": 1.0},
+  "use_events": {"load": false, "nyc": true},
+  "why": "Chosen from the lab backtest (last 6 months, retrained monthly): NYC events made the statewide model slightly worse (2.74% vs 2.64% hourly error) but helped New York City (peak error 2.46% vs 2.54%)."
+}

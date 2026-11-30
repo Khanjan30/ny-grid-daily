@@ -98,6 +98,13 @@ def events(ds):
     try: return pd.DataFrame(json.loads(get(f"https://data.cityofnewyork.us/resource/{ds}.json?{q}")))
     except Exception as e: print("events miss", ds, e); return pd.DataFrame()
 E = pd.concat([events("bkfu-528j"), events("tvpp-9vvx")], ignore_index=True)
+def parades(ds):
+    q = urllib.parse.urlencode({"$select": "date_trunc_ymd(start_date_time) as d, count(*) as n",
+        "$where": f"start_date_time between '{START.strftime('%Y-%m-%d')}T00:00:00' and '{(END+pd.Timedelta(days=2)).strftime('%Y-%m-%d')}T00:00:00' and (upper(event_name) like '%PARADE%' or upper(event_name) like '%MARATHON%')",
+        "$group": "d", "$limit": "50000"})
+    try: return pd.DataFrame(json.loads(get(f"https://data.cityofnewyork.us/resource/{ds}.json?{q}")))
+    except Exception as e: print("parade miss", ds, e); return pd.DataFrame()
+P = pd.concat([parades("bkfu-528j"), parades("tvpp-9vvx")], ignore_index=True)
 if len(E):
     E["date"] = pd.to_datetime(E["d"]).dt.normalize(); E["n"] = E["n"].astype(int)
     print("event types", E.groupby("event_type").n.sum().sort_values(ascending=False).head(8).to_dict(), flush=True)
@@ -105,6 +112,11 @@ if len(E):
     ev = E.pivot_table(index="date", columns="event_type", values="n", aggfunc="sum").fillna(0)
     ev = pd.DataFrame({"ev_total": ev.sum(axis=1), "ev_parade": ev.filter(regex="(?i)parade").sum(axis=1),
                        "ev_street": ev.filter(regex="(?i)street|festival|fair").sum(axis=1)}).reset_index()
+    if len(P):
+        P["date"] = pd.to_datetime(P["d"]).dt.normalize(); P["n"] = P["n"].astype(int)
+        P = P.groupby("date", as_index=False).n.max().rename(columns={"n": "ev_parade_name"})
+        ev = ev.drop(columns="ev_parade").merge(P.rename(columns={"ev_parade_name": "ev_parade"}), on="date", how="left")
+        print("parade days", int((ev.ev_parade.fillna(0) > 0).sum()), flush=True)
 else:
     ev = pd.DataFrame(columns=["date", "ev_total", "ev_parade", "ev_street"])
 print("event days", len(ev), flush=True)
@@ -155,10 +167,13 @@ def score(p, col="pred"):
     peak = (abs(dp.f - dp.a) / dp.a).mean() * 100
     return round(mape, 2), round(peak, 2), len(p)
 
-results = {}
+results, BT = {}, {}
+CFG = json.load(open("model_config.json"))
+FINAL = "--final" in sys.argv   # only run the chosen setup, to seed the site
+def chosen(tgt): return CAL + WEATHER + (EVENTS if CFG["use_events"].get(tgt) else []) + lags(tgt)
 for tgt, isocol in [("load", "iso_load"), ("nyc", "iso_nyc")]:
     full = CAL + WEATHER + EVENTS + lags(tgt)
-    configs = {"full model": full, "no events": CAL + WEATHER + lags(tgt), "no weather": CAL + EVENTS + lags(tgt),
+    configs = {"full model": chosen(tgt)} if FINAL else {"full model": full, "no events": CAL + WEATHER + lags(tgt), "no weather": CAL + EVENTS + lags(tgt),
                "no recent demand": CAL + WEATHER + EVENTS}
     res = {}
     base = None
@@ -174,16 +189,45 @@ for tgt, isocol in [("load", "iso_load"), ("nyc", "iso_nyc")]:
     print(tgt, "naive", res["same hour last week"], "nyiso", res["grid operator forecast"], flush=True)
     results[tgt] = res
     base.to_csv(f"backtest_{tgt}.csv", index=False)
+    BT[tgt] = base
+
+# seed the forecast ledger with the backtest, clearly marked as a backtest
+seed = []
+m = BT["load"].merge(BT["nyc"], on=["date", "hour"], suffixes=("_load", "_nyc")).merge(df[["date", "hour", "iso_load", "iso_nyc"]], on=["date", "hour"], how="left")
+for d, g in m.groupby("date"):
+    g = g.sort_values("hour")
+    if len(g) != 24: continue
+    r = lambda c: [round(float(v)) for v in g[c]]
+    e = {"date": d.strftime("%Y-%m-%d"), "kind": "backtest", "model": {"load": r("pred_load"), "nyc": r("pred_nyc")},
+         "actual": {"load": r("actual_load"), "nyc": r("actual_nyc")}}
+    if g.iso_load.notna().all(): e["operator"] = {"load": r("iso_load"), "nyc": r("iso_nyc")}
+    seed.append(e)
+os.makedirs("history", exist_ok=True)
+json.dump(seed, open("history/backtest_seed.json", "w"), separators=(",", ":"))
+print("seed days", len(seed), flush=True)
 
 # feature importance (permutation on the last test month, full statewide model)
 from sklearn.inspection import permutation_importance
 m = test_months[-1]
 tr = df[(df.date < m) & df["load_lag7"].notna()]; te = df[(df.date >= m)]
-full = CAL + WEATHER + EVENTS + lags("load")
+full = chosen("load") if FINAL else CAL + WEATHER + EVENTS + lags("load")
 mdl = HistGradientBoostingRegressor(max_iter=600, learning_rate=0.05, max_leaf_nodes=48, l2_regularization=1.0, random_state=0).fit(tr[full], tr["load"])
 pi = permutation_importance(mdl, te[full], te["load"], n_repeats=3, random_state=0, scoring="neg_mean_absolute_error")
 imp = pd.Series(pi.importances_mean, index=full).sort_values(ascending=False)
 print("top features (MW of error added when scrambled):", imp.head(15).round(0).to_dict(), flush=True)
-json.dump({"results": results, "importance": imp.round(1).to_dict(), "test_from": str(test_months[0].date()), "test_to": str(END.date())}, open("lab_results.json", "w"), indent=1)
+PLAIN = [("lag", "Demand two days earlier and a week earlier"), ("temperature", "Temperature forecast"), ("apparent", "Feels-like temperature"),
+         ("cdd", "How much cooling is needed (hot days)"), ("hdd", "How much heating is needed (cold days)"), ("hour", "Hour of the day"),
+         ("dow", "Day of the week"), ("holiday", "Holidays"), ("humidity", "Humidity"), ("cloud", "Cloud cover"), ("radiation", "Sunshine"),
+         ("precip", "Rain"), ("snow", "Snow"), ("wind", "Wind"), ("ev_", "NYC events and parades"), ("doy", "Time of year"), ("month", "Time of year"), ("xmas", "Holidays"), ("temp_", "Temperature forecast")]
+groups = {}
+for f, v in imp.items():
+    name = next((n for k, n in PLAIN if k in f), "Other")
+    groups[name] = groups.get(name, 0) + max(0, float(v))
+tot = sum(groups.values()) or 1
+plain = [{"name": k, "share": round(100 * v / tot, 1)} for k, v in sorted(groups.items(), key=lambda kv: -kv[1])]
+print("plain importance", plain, flush=True)
+if FINAL and os.path.exists("lab_results.json"):
+    prev = json.load(open("lab_results.json")); prev["results"].update({k: {**prev["results"].get(k, {}), **v} for k, v in results.items()}); results = prev["results"]
+json.dump({"results": results, "importance": imp.round(1).to_dict(), "importance_plain": plain, "test_from": str(test_months[0].date()), "test_to": str(END.date())}, open("lab_results.json", "w"), indent=1)
 df.to_parquet("features.parquet") if False else None
 print("done", flush=True)

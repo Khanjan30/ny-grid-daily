@@ -82,6 +82,31 @@
   .foot{color:var(--ink3);font-size:12.5px;line-height:1.6;margin-top:22px}
   .foot a{color:var(--ink2)}
 
+  header .tabs{margin-left:auto}
+  .fc-hero{margin:18px 0 6px}
+  .fc-kicker{color:var(--chpe);font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+  .fc-head{font-size:clamp(22px,3.4vw,32px);font-weight:800;letter-spacing:-.02em;margin:6px 0 4px;line-height:1.2}
+  .fc-head b{color:var(--chpe)}
+  .legend2{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--ink2);margin:4px 0 2px}
+  .legend2 i{display:inline-block;vertical-align:middle;margin-right:6px}
+  .ln{width:18px;height:0;border-top:2.5px solid}
+  .ln.ours{border-color:var(--chpe)} .ln.op{border-color:var(--ink3);border-top-style:dashed} .ln.act{border-color:var(--ink)}
+  .sq{width:10px;height:10px;border-radius:2px} .sq.ours{background:var(--chpe)} .sq.bt{background:var(--chpe);opacity:.4}
+  .dot{width:8px;height:8px;border-radius:50%} .dot.op{background:var(--ink2)}
+  .fcsvg{touch-action:pan-y;cursor:crosshair}
+  .fcsvg:focus:not(:focus-visible){outline:none}
+  .inp{display:grid;grid-template-columns:1fr auto;gap:8px;padding:7px 0;border-top:1px solid var(--hair);font-size:13px}
+  .inp span{color:var(--ink2)} .inp b{font-variant-numeric:tabular-nums}
+  .drv{display:grid;grid-template-columns:minmax(120px,210px) 1fr 46px;gap:10px;align-items:center;padding:6px 0;font-size:13px}
+  .drv .track{height:8px;background:var(--raise);border-radius:4px;overflow:hidden}
+  .drv .fill{height:100%;background:var(--chpe);border-radius:4px}
+  .drv b{text-align:right;font-variant-numeric:tabular-nums}
+  .score{display:grid;grid-template-columns:1fr auto;gap:6px;padding:7px 0;border-top:1px solid var(--hair);font-size:13px}
+  .score span{color:var(--ink2)} .score b{font-variant-numeric:tabular-nums}
+  .badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--raise);color:var(--ink2);margin-left:6px}
+  .badge.win{color:#0b0e14;background:var(--wind)}
+  .when{font-weight:800;font-size:16px}
+  .whensub{color:var(--ink3);font-size:12.5px;margin-bottom:10px}
   @media(max-width:900px){
     .board{grid-template-columns:1fr}
     .tiles{grid-template-columns:repeat(2,1fr)}
@@ -100,7 +125,13 @@
   <header>
     <div class="brand">Grid <i>Pulse</i></div>
     <div class="tag">New York's power supply, hour by hour, over the last two years</div>
+    <span class="spacer"></span>
+    <div class="seg tabs" id="tabs" role="tablist">
+      <button data-tab="mix" aria-pressed="true" role="tab">Power mix</button>
+      <button data-tab="fc" role="tab">Tomorrow's forecast</button>
+    </div>
   </header>
+<div id="tabMix">
 
   <div class="controls" role="toolbar" aria-label="Time range">
     <span class="range-label" id="rangeLabel"></span>
@@ -146,6 +177,60 @@
     <svg id="ov" role="img" aria-label="Two-year daily energy by source with a selection window"></svg>
     <div class="tablewrap" id="tablewrap"></div>
   </section>
+
+</div>
+<div id="tabFc" hidden>
+  <section class="fc-hero">
+    <div class="fc-kicker" id="fcKicker">Loading forecast</div>
+    <h2 class="fc-head" id="fcHead"></h2>
+    <div class="controls">
+      <div class="seg" id="fcArea"><button data-a="load" aria-pressed="true">New York State</button><button data-a="nyc">New York City</button></div>
+    </div>
+  </section>
+  <div class="board">
+    <section class="card">
+      <div class="chart-head"><span class="chart-title">Tomorrow, hour by hour</span><span class="chart-sub">gigawatts drawn from the grid</span></div>
+      <div class="legend2"><span><i class="ln ours"></i>Our forecast</span><span><i class="ln op"></i>Grid operator's forecast</span></div>
+      <div class="scrub" id="fcScrub">Tap or drag across the chart to read any hour</div>
+      <svg id="fcChart" class="fcsvg" role="img" aria-label="Tomorrow's hourly demand forecast"></svg>
+    </section>
+    <aside class="card">
+      <div class="when">What the model sees for tomorrow</div>
+      <div class="whensub" id="fcIssued"></div>
+      <div id="fcInputs"></div>
+    </aside>
+  </div>
+
+  <div class="board" style="margin-top:12px">
+    <section class="card">
+      <div class="chart-head"><span class="chart-title">How did we do?</span><span class="chart-sub" id="fcPastSub"></span><span class="spacer"></span>
+        <button class="btn" id="fcPrev" aria-label="Earlier day">&#8592;</button><button class="btn" id="fcNext" aria-label="Later day">&#8594;</button></div>
+      <div class="legend2"><span><i class="ln act"></i>What actually happened</span><span><i class="ln ours"></i>Our forecast</span><span><i class="ln op"></i>Grid operator</span></div>
+      <div class="scrub" id="fcPastScrub">Tap or drag across the chart to read any hour</div>
+      <svg id="fcPast" class="fcsvg" role="img" aria-label="Forecast versus actual for a past day"></svg>
+    </section>
+    <aside class="card" id="fcPastCard"></aside>
+  </div>
+
+  <section class="card" style="margin-top:12px">
+    <div class="chart-head"><span class="chart-title">Track record</span><span class="chart-sub">average error each day, lower is better. Tap a day to see it above.</span></div>
+    <div class="legend2"><span><i class="sq ours"></i>Our forecast</span><span><i class="dot op"></i>Grid operator</span><span><i class="sq bt"></i>Test run on past data (before going live)</span></div>
+    <div class="tiles" id="fcTiles" style="margin:10px 0"></div>
+    <svg id="fcTrack" class="fcsvg" role="img" aria-label="Daily forecast error over time"></svg>
+  </section>
+
+  <div class="board" style="margin-top:12px">
+    <section class="card">
+      <div class="chart-head"><span class="chart-title">What drives the forecast</span><span class="chart-sub">how much each input helps, from testing</span></div>
+      <div id="fcDrivers"></div>
+    </section>
+    <aside class="card">
+      <div class="when">How it learns</div>
+      <p class="hint" style="font-size:13px;color:var(--ink2)">Every morning the model retrains on every day of history, including yesterday. It predicts tomorrow, hour by hour, from the weather forecast for six cities, the calendar, holidays, NYC events and recent demand. When a day ends, its forecast is scored against what really happened and kept in a permanent record, so you can watch the accuracy over time.</p>
+      <p class="hint" style="font-size:13px;color:var(--ink2)">The grid operator's forecast is the professional benchmark: it is what New York's grid is actually planned around.</p>
+    </aside>
+  </div>
+</div>
 
   <p class="foot">
     Data: <a href="https://mis.nyiso.com/public/">NYISO (New York Independent System Operator) public archive</a>.
@@ -215,7 +300,7 @@ function rangeRows(){
 function setRange(end, days, keepHash){
   state.days = Math.max(1, Math.min(days, DAYS.length));
   state.end = Math.max(state.days-1, Math.min(end, DAYS.length-1));
-  if(!keepHash) history.replaceState(null, "", `#${DAYS[state.end].d}/${state.days}/${state.mode}`);
+  if(!keepHash && $("tabFc").hidden) history.replaceState(null, "", `#${DAYS[state.end].d}/${state.days}/${state.mode}`);
   render();
 }
 const visible = () => SRC.filter(s => state.on[s.k]);
@@ -540,19 +625,158 @@ function bind(){
   };
   $("tableBtn").onclick = () => { const w = $("tablewrap"); const show = !w.classList.contains("show"); w.classList.toggle("show", show); $("tableBtn").setAttribute("aria-expanded", show); $("tableBtn").textContent = show ? "Hide table" : "Show table"; renderTable(); };
   document.addEventListener("keydown", e => {
-    if(e.target.tagName === "INPUT" || e.target.id === "main") return;
+    if(e.target.tagName === "INPUT" || e.target.id === "main" || !$("tabFc").hidden) return;
     if(e.key === "ArrowLeft"){ stopPlay(); setRange(state.end - 1, state.days); }
     if(e.key === "ArrowRight"){ stopPlay(); setRange(state.end + 1, state.days); }
   });
-  let lw = innerWidth, t; addEventListener("resize", () => { if(innerWidth === lw) return; lw = innerWidth; clearTimeout(t); t = setTimeout(() => render(), 120); });
+  let lw = innerWidth, t; addEventListener("resize", () => { if(innerWidth === lw) return; lw = innerWidth; clearTimeout(t); t = setTimeout(() => { if(!$("tabFc").hidden && FC.data) renderFc(); else render(); }, 120); });
+}
+
+/* ---------- forecast tab ---------- */
+const FC = {data:null, area:"load", past:null};
+const gwv = v => (v/1000).toFixed(1);
+async function openTab(t){
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === t));
+  $("tabMix").hidden = t !== "mix"; $("tabFc").hidden = t !== "fc";
+  history.replaceState(null, "", t === "fc" ? "#forecast" : `#${DAYS[state.end].d}/${state.days}/${state.mode}`);
+  if(t === "fc"){
+    if(!FC.data){
+      try { FC.data = await fetch("forecast.json", {cache:"no-store"}).then(r => { if(!r.ok) throw 0; return r.json(); }); }
+      catch(e){ $("fcKicker").textContent = "Forecast not ready yet"; $("fcHead").textContent = "The first daily run has not finished."; return; }
+      const scored = FC.data.history.filter(h => h.actual);
+      FC.past = scored.length ? FC.data.history.indexOf(scored[scored.length-1]) : null;
+    }
+    renderFc();
+  } else render();
+}
+function lineChart(svgId, scrubId, series, opts){
+  const svg = $(svgId); svg.innerHTML = "";
+  const W = Math.max(300, svg.parentNode.clientWidth - 28), small = W < 560;
+  const H = small ? Math.round(W*0.75) : 320;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const L = small?34:46, R = 8, T = 14, B = 26, iw = W-L-R, ih = H-T-B;
+  const all = series.flatMap(s => s.v || []).filter(v => v != null);
+  const lo = Math.min(...all)/1000, hi = Math.max(...all)/1000;
+  const nt = niceTop(Math.max(0.5, (hi - lo*0.85)*1.1), small?5:6);
+  const y0 = Math.floor(lo*0.85/nt.step)*nt.step, y1 = y0 + Math.ceil((hi*1.04 - y0)/nt.step)*nt.step;
+  const x = i => L + iw*i/23, y = v => T + ih*(1 - (v/1000 - y0)/(y1 - y0));
+  for(let k = 0, v = y0; v <= y1 + 1e-6; k++, v = y0 + k*nt.step){
+    el("line", {x1:L, x2:W-R, y1:y(v*1000), y2:y(v*1000), stroke: cssv("--hair")}, svg);
+    const t = el("text", {x:L-6, y:y(v*1000)+4, "text-anchor":"end", class:"tick"}, svg); t.textContent = `${+v.toFixed(1)}${small?"":" GW"}`;
+  }
+  [0,6,12,18,23].forEach(h => { const t = el("text", {x:x(h), y:H-8, "text-anchor": h===0?"start":h===23?"end":"middle", class:"tick"}, svg); t.textContent = h===12?"Noon":h===23?"11 PM":hr(h); });
+  series.forEach(s => { if(!s.v) return; let d = ""; s.v.forEach((v,i) => d += `${i?"L":"M"}${x(i)},${y(v)}`);
+    el("path", {d, fill:"none", stroke:s.c, "stroke-width":s.w||2.5, "stroke-dasharray":s.dash||"", "stroke-linejoin":"round", "stroke-linecap":"round"}, svg); });
+  if(opts && opts.peak != null){ const s = series[opts.peak]; const pk = s.v.indexOf(Math.max(...s.v));
+    el("circle", {cx:x(pk), cy:y(s.v[pk]), r:5, fill:s.c, stroke:cssv("--surface"), "stroke-width":2}, svg);
+    const t = el("text", {x:Math.min(W-R-70, Math.max(L+70, x(pk))), y:Math.max(T+10, y(s.v[pk])-12), "text-anchor":"middle", "font-weight":700, "font-size":13, fill:cssv("--ink")}, svg); t.textContent = `Peak ${gwv(s.v[pk])} GW, ${hr(pk)}`; }
+  const cross = el("line", {y1:T, y2:T+ih, stroke:cssv("--ink"), opacity:0}, svg);
+  const dots = series.map(s => s.v ? el("circle", {r:4, fill:s.c, stroke:cssv("--surface"), "stroke-width":2, opacity:0}, svg) : null);
+  const hit = el("rect", {x:L, y:T, width:iw, height:ih, fill:"transparent"}, svg);
+  const show = ev => { const b = svg.getBoundingClientRect(); const i = Math.max(0, Math.min(23, Math.round(((ev.clientX-b.left)*W/b.width - L)/iw*23)));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("opacity", .5);
+    series.forEach((s,k) => { if(dots[k]){ dots[k].setAttribute("cx", x(i)); dots[k].setAttribute("cy", y(s.v[i])); dots[k].setAttribute("opacity", 1); } });
+    const sc = $(scrubId); sc.textContent = `${hr(i)} to ${hr((i+1)%24)}`;
+    series.forEach(s => { if(!s.v) return; sc.appendChild(document.createTextNode(`  ·  ${s.n} `)); const bb = document.createElement("b"); bb.textContent = `${gwv(s.v[i])} GW`; sc.appendChild(bb); }); };
+  hit.addEventListener("pointermove", show); hit.addEventListener("pointerdown", show);
+}
+function inputRow(box, k, v){ const r = document.createElement("div"); r.className = "inp"; const a = document.createElement("span"); a.textContent = k; const b = document.createElement("b"); b.textContent = v; r.append(a, b); box.appendChild(r); }
+function renderFc(){
+  const F = FC.data, a = FC.area, nm = a === "load" ? "New York State" : "New York City";
+  document.querySelectorAll("#fcArea button").forEach(b => b.setAttribute("aria-pressed", b.dataset.a === a));
+  const ours = F.model[a], op = F.operator ? F.operator[a] : null, pk = ours.indexOf(Math.max(...ours));
+  $("fcKicker").textContent = `Forecast for ${fmtD(F.target, true)}`;
+  const head = $("fcHead"); head.textContent = "";
+  head.append(document.createTextNode(`${nm} demand should peak at `));
+  const b1 = document.createElement("b"); b1.textContent = `${gwv(ours[pk])} GW around ${hr(pk)}`; head.append(b1);
+  head.append(document.createTextNode(`, with ${n0(ours.reduce((x,y) => x+y, 0)/1000)} GWh used across the day.`));
+  lineChart("fcChart", "fcScrub", [{n:"Ours", v:ours, c:cssv("--chpe"), w:3}, {n:"Operator", v:op, c:cssv("--ink3"), dash:"6 5", w:2}], {peak:0});
+  const box = $("fcInputs"); box.innerHTML = ""; const I = F.inputs;
+  const f = c => `${Math.round(c*9/5+32)}°F`;
+  inputRow(box, "NYC temperature", `${f(I.nyc_temp_min)} to ${f(I.nyc_temp_max)}`);
+  inputRow(box, "Statewide high", f(I.state_temp_max));
+  inputRow(box, "Cloud cover", `${I.cloud}%`);
+  inputRow(box, "Rain", I.rain_mm ? `${(I.rain_mm/25.4).toFixed(2)} in` : "None");
+  inputRow(box, "Snow", I.snow_cm ? `${(I.snow_cm/2.54).toFixed(1)} in` : "None");
+  inputRow(box, "Holiday", I.holiday || "No");
+  inputRow(box, "NYC permitted events", n0(I.nyc_events) + (I.nyc_parades ? ` (${I.nyc_parades} parade${I.nyc_parades>1?"s":""})` : ""));
+  if(op){ const opk = op.indexOf(Math.max(...op)); inputRow(box, "Grid operator's peak", `${gwv(op[opk])} GW, ${hr(opk)}`); }
+  $("fcIssued").textContent = `Made ${F.issued.replace("T"," ").replace("Z"," UTC")}, trained on ${n0(F.trained_hours)} hours of history`;
+  renderPast(); renderTrack(); renderDrivers();
+}
+function renderPast(){
+  const F = FC.data, a = FC.area, H = F.history;
+  if(FC.past == null){ $("fcPastSub").textContent = "no finished days yet"; return; }
+  const e = H[FC.past];
+  $("fcPrev").disabled = !H.slice(0, FC.past).some(h => h.actual); $("fcNext").disabled = !H.slice(FC.past+1).some(h => h.actual);
+  $("fcPastSub").textContent = `${fmtD(e.date, true)}${e.kind === "backtest" ? " (test run on past data)" : ""}`;
+  lineChart("fcPast", "fcPastScrub", [{n:"Actual", v:e.actual[a], c:cssv("--ink"), w:3}, {n:"Ours", v:e.model[a], c:cssv("--chpe"), w:2.5}, {n:"Operator", v:e.operator ? e.operator[a] : null, c:cssv("--ink3"), dash:"6 5", w:2}]);
+  const card = $("fcPastCard"); card.innerHTML = "";
+  const h = document.createElement("div"); h.className = "when"; h.textContent = fmtD(e.date, true); card.appendChild(h);
+  const sub = document.createElement("div"); sub.className = "whensub"; sub.textContent = e.kind === "backtest" ? "Test run on past data" : "Live forecast, made the day before"; card.appendChild(sub);
+  const sc = e.score || {}, ours = sc.model && sc.model[a], op = sc.operator && sc.operator[a];
+  const row = (k, v, badge) => { const r = document.createElement("div"); r.className = "score"; const s1 = document.createElement("span"); s1.textContent = k; const b = document.createElement("b"); b.textContent = v; if(badge){ const g = document.createElement("span"); g.className = "badge win"; g.textContent = badge; b.appendChild(g); } r.append(s1, b); card.appendChild(r); };
+  const act = e.actual[a], apk = act.indexOf(Math.max(...act));
+  row("Actual peak", `${gwv(act[apk])} GW, ${hr(apk)}`);
+  if(ours) row("Our average error", `${ours.mape.toFixed(1)}%`, op && ours.mape < op.mape ? "beat operator" : null);
+  if(op) row("Operator's average error", `${op.mape.toFixed(1)}%`, ours && op.mape < ours.mape ? "beat us" : null);
+  if(ours) row("Our peak was off by", `${ours.peak_err > 0 ? "+" : ""}${ours.peak_err.toFixed(1)}%`);
+  if(op) row("Operator's peak was off by", `${op.peak_err > 0 ? "+" : ""}${op.peak_err.toFixed(1)}%`);
+  const hint = document.createElement("div"); hint.className = "hint"; hint.textContent = "Average error is how far off the forecast was each hour, as a share of actual demand, averaged over the 24 hours."; card.appendChild(hint);
+}
+function renderTrack(){
+  const F = FC.data, a = FC.area, H = F.history.filter(h => h.score && h.score.model);
+  const tiles = $("fcTiles"); tiles.innerHTML = "";
+  const avg = (rows, src) => { const v = rows.map(h => h.score[src] && h.score[src][a]).filter(Boolean).map(x => x.mape); return v.length ? v.reduce((x,y)=>x+y,0)/v.length : null; };
+  const live = H.filter(h => h.kind === "live"), bt = H.filter(h => h.kind === "backtest");
+  const withOp = H.filter(h => h.score.operator);
+  const wins = withOp.filter(h => h.score.model[a].mape < h.score.operator[a].mape).length;
+  const fmtp = v => v == null ? "n/a" : `${v.toFixed(1)}%`;
+  tiles.append(
+    tile("Our average error, live", live.length ? fmtp(avg(live, "model")) : "Starts soon", live.length ? `${live.length} live day${live.length>1?"s":""} so far` : "Live scoring begins once the first forecast day ends"),
+    tile("Our average error, test run", fmtp(avg(bt, "model")), `${bt.length} past days, model trained only on earlier data`),
+    tile("Grid operator's average error", fmtp(avg(withOp, "operator")), "Same days"),
+    tile("Days we beat the operator", withOp.length ? `${wins} of ${withOp.length}` : "n/a", withOp.length ? `${Math.round(100*wins/withOp.length)}% of days` : "")
+  );
+  const svg = $("fcTrack"); svg.innerHTML = "";
+  const W = Math.max(300, svg.parentNode.clientWidth - 28), small = W < 560, Ht = small ? 170 : 200;
+  svg.setAttribute("viewBox", `0 0 ${W} ${Ht}`);
+  const L = 34, R = 6, T = 8, B = 24, iw = W-L-R, ih = Ht-T-B, n = H.length; if(!n) return;
+  const mx = Math.max(...H.map(h => Math.max(h.score.model[a].mape, h.score.operator ? h.score.operator[a].mape : 0)));
+  const nt = niceTop(Math.min(mx, 15)*1.05, 4), bw = iw/n;
+  const y = v => T + ih*(1 - Math.min(v, nt.top)/nt.top);
+  for(let k = 0, v = 0; v <= nt.top + 1e-6; k++, v = k*nt.step){ el("line", {x1:L, x2:W-R, y1:y(v), y2:y(v), stroke:cssv("--hair")}, svg); const t = el("text", {x:L-5, y:y(v)+4, "text-anchor":"end", class:"tick"}, svg); t.textContent = `${+v.toFixed(1)}%`; }
+  H.forEach((h,i) => {
+    const xx = L + i*bw, v = h.score.model[a].mape, sel = FC.data.history.indexOf(h) === FC.past;
+    el("rect", {x:xx+Math.min(1, bw*0.15), y:y(v), width:Math.max(1, bw-Math.min(2, bw*0.3)), height:T+ih-y(v), rx:Math.min(2, bw/3), fill:cssv("--chpe"), opacity: h.kind === "backtest" ? .4 : 1}, svg);
+    if(h.score.operator) el("circle", {cx:xx+bw/2, cy:y(h.score.operator[a].mape), r:Math.min(3, Math.max(1.5, bw/3)), fill:cssv("--ink2")}, svg);
+    if(sel) el("rect", {x:xx-1, y:T, width:bw+2, height:ih, fill:"none", stroke:cssv("--ink"), "stroke-width":1.5}, svg);
+    if(h.date.endsWith("-01")){ const t = el("text", {x:xx, y:Ht-6, class:"tick"}, svg); t.textContent = MON[+h.date.slice(5,7)-1]; }
+  });
+  const hit = el("rect", {x:L, y:T, width:iw, height:ih, fill:"transparent", style:"cursor:pointer"}, svg);
+  hit.addEventListener("click", ev => { const b = svg.getBoundingClientRect(); const i = Math.max(0, Math.min(n-1, Math.floor(((ev.clientX-b.left)*W/b.width - L)/bw)));
+    FC.past = FC.data.history.indexOf(H[i]); renderPast(); renderTrack(); $("fcPast").scrollIntoView({behavior:"smooth", block:"center"}); });
+}
+function renderDrivers(){
+  const box = $("fcDrivers"); box.innerHTML = ""; const D = (FC.data.importance || []).filter(d => d.share >= 0.5).slice(0, 8);
+  if(!D.length){ box.textContent = "Not measured yet."; return; }
+  const mx = D[0].share;
+  D.forEach(d => { const r = document.createElement("div"); r.className = "drv"; const n = document.createElement("span"); n.textContent = d.name;
+    const tr = document.createElement("div"); tr.className = "track"; const f = document.createElement("div"); f.className = "fill"; f.style.width = `${100*d.share/mx}%`; tr.appendChild(f);
+    const v = document.createElement("b"); v.textContent = `${Math.round(d.share)}%`; r.append(n, tr, v); box.appendChild(r); });
 }
 
 (async () => {
   await load();
   bind();
-  const [hd, hn, hm] = decodeURIComponent(location.hash.slice(1)).split("/");
+  const [hd, hn, hm] = location.hash.startsWith("#forecast") ? [] : decodeURIComponent(location.hash.slice(1)).split("/");
   if(hm === "share") state.mode = "share";
   setRange(IDX[hd] != null ? IDX[hd] : DAYS.length-1, +hn || 1);
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => openTab(b.dataset.tab));
+  document.querySelectorAll("#fcArea button").forEach(b => b.onclick = () => { FC.area = b.dataset.a; renderFc(); });
+  const stepPast = k => { const H = FC.data.history; let i = FC.past + k; while(H[i] && !H[i].actual) i += k; if(H[i]){ FC.past = i; renderPast(); renderTrack(); } };
+  $("fcPrev").onclick = () => stepPast(-1); $("fcNext").onclick = () => stepPast(1);
+  if(location.hash.startsWith("#forecast")) openTab("fc");
 })();
 </script>
 </body>
