@@ -1,0 +1,50 @@
+name: EPA measured carbon
+
+# EPA (Environmental Protection Agency) posts each quarter's hourly power plant emissions about
+# 2 to 3 months after the quarter ends, and sometimes re-posts corrected files. This checks
+# weekly and rebuilds the small summaries in public/epa/ only when EPA's files have changed.
+
+on:
+  schedule:
+    - cron: "41 15 * * 1"   # Mondays, about 10:40 AM New York time
+  push:
+    branches: [main]
+    paths: ["epa_build.py", ".github/workflows/epa-data.yml"]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild even if EPA's files have not changed (yes/no)"
+        required: false
+        default: "no"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-writes
+  cancel-in-progress: false
+
+jobs:
+  epa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download and summarize EPA hourly emissions for New York
+        env:
+          # optional: a free key from https://api.data.gov/signup/ saved as a repository secret;
+          # without one EPA's shared demo key is used, which allows a few downloads an hour
+          EPA_API_KEY: ${{ secrets.EPA_API_KEY }}
+        run: python epa_build.py public ${{ (github.event_name == 'push' || github.event.inputs.force == 'yes') && '--force' || '' }}
+      - name: Save the summaries
+        run: |
+          git config user.name "grid-pulse-bot"
+          git config user.email "grid-pulse-bot@users.noreply.github.com"
+          git add public/epa
+          git diff --cached --quiet && echo "nothing new" && exit 0
+          git commit -m "EPA measured carbon through $(python -c 'import json;print(json.load(open("public/epa/index.json"))["through"])')"
+          git pull --rebase
+          git push

@@ -90,6 +90,9 @@
   .legend2{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--ink2);margin:4px 0 2px}
   .legend2 i{display:inline-block;vertical-align:middle;margin-right:6px}
   .ln{width:18px;height:0;border-top:2.5px solid}
+  .ln.ms{border-color:var(--gas)} .ln.es{border-color:var(--ink3);border-top-style:dashed}
+  .lead{color:var(--ink2);font-size:14px;line-height:1.5;margin:6px 0 12px;max-width:820px}
+  .lead b{color:var(--ink)}
   .ln.ours{border-color:var(--chpe)} .ln.op{border-color:var(--ink3);border-top-style:dashed} .ln.act{border-color:var(--ink)}
   .sq{width:10px;height:10px;border-radius:2px} .sq.ours{background:var(--chpe)} .sq.bt{background:var(--chpe);opacity:.4}
   .dot{width:8px;height:8px;border-radius:50%} .dot.op{background:var(--ink2)}
@@ -200,6 +203,7 @@
         <select id="stripZone" aria-label="Price zone"></select>
         <span class="chart-sub" id="stripSub"></span>
       </div>
+      <div class="legend2" id="stripLegend" hidden></div>
       <div class="scrub" id="stripScrub"></div>
       <svg id="strip" class="fcsvg" role="img" aria-label="Price, carbon or temperature for the same time range"></svg>
     </section>
@@ -216,6 +220,21 @@
     <div class="chips" id="notable" aria-label="Notable days"></div>
     <svg id="ov" role="img" aria-label="Two-year daily energy by source with a selection window"></svg>
     <div class="tablewrap" id="tablewrap"></div>
+  </section>
+
+  <section class="card ov-card" id="epaCard" hidden>
+    <div class="chart-head">
+      <span class="chart-title">Checking our carbon numbers</span>
+      <span class="chart-sub">Carbon from New York power plants each month, thousand tonnes of CO2</span>
+    </div>
+    <p class="lead" id="epaLead"></p>
+    <div class="tiles" id="epaTiles"></div>
+    <div class="legend2"><span><i class="ln ms"></i>Measured, reported to EPA</span><span><i class="ln es"></i>Our estimate from the power mix</span></div>
+    <div class="scrub" id="epaScrub"></div>
+    <svg id="epaChart" class="fcsvg" role="img" aria-label="Monthly power plant carbon, measured and estimated"></svg>
+    <div class="when" style="margin-top:14px" id="epaPlantsHead"></div>
+    <div class="tablewrap show" style="max-height:none"><table id="epaPlants"></table></div>
+    <p class="hint" id="epaNote"></p>
   </section>
 
 </div>
@@ -287,7 +306,7 @@
     Generation by fuel and flows on every power line into the state are 5-minute readings averaged to the hour; demand is the operator's hourly integrated load; rooftop solar is the operator's estimate.
     The Québec cable is the CHPE (Champlain Hudson Power Express) line into New York City. "Other imports" is net flow on all other lines, shown as zero in hours when New York exported on balance.
     "Other" is biomass, landfill gas, oil and similar small sources. Prices are the real-time market price in each zone.
-    Carbon is an estimate from the power mix: 400 g of CO2 per kWh for gas, 200 for other small plants, 350 for imports other than the Québec cable, and zero for nuclear, hydro, wind, solar and the Québec cable. Temperatures are from Open-Meteo. Carbon-free counts nuclear, hydro, wind, solar and the Québec cable.
+    Carbon from New York's power plants is measured: it comes from the hourly readings every large fossil plant reports to the <a href="https://campd.epa.gov/data/bulk-data-files">EPA (Environmental Protection Agency)</a>, which EPA publishes about 2 to 3 months later. For newer hours, and for imports, carbon is an estimate from the power mix: 400 g of CO2 per kWh for gas, 200 for other small plants, 350 for imports other than the Québec cable, and zero for nuclear, hydro, wind, solar and the Québec cable. Temperatures are from Open-Meteo. Carbon-free counts nuclear, hydro, wind, solar and the Québec cable.
     <span id="built"></span>
   </p>
 </main>
@@ -661,7 +680,7 @@ async function render(fast){
   const miss = monthsIn().filter(m => !LOADED[m]);
   if(miss.length){ await Promise.all(miss.map(loadMonth)); if(id !== RENDER_ID) return; }
   state.hover = null;
-  renderControls(); renderChips(); drawMain(); renderReadout(); renderTiles(); drawOverview(); renderNotable(); drawStrip();
+  renderControls(); renderChips(); drawMain(); renderReadout(); renderTiles(); drawOverview(); renderNotable(); drawStrip(); renderEpaCard(); drawEpaChart();
   if(!fast) renderTable();
 }
 function stopPlay(){ if(state.playing){ clearInterval(state.playing); state.playing = null; $("play").setAttribute("aria-pressed","false"); $("play").innerHTML = "&#9654; Play"; } }
@@ -974,6 +993,22 @@ function loadExtra(m){ if(!EXTRA_LOADING[m]) EXTRA_LOADING[m] = fetch(`data/extr
 // estimated carbon intensity of supply, grams of CO2 per kWh (same as kg per MWh)
 const CO2F = {gas: 400, other: 200, imports: 350};
 const co2Of = p => { const sup = SRC.reduce((a,s) => a + p[s.k], 0) || 1; return (p.gas*CO2F.gas + p.other*CO2F.other + p.imports*CO2F.imports) / sup; };
+/* EPA (Environmental Protection Agency) measured power plant carbon, published 2 to 3 months late */
+const EPA = {idx:null, m:{}, loading:{}};
+const epaReady = fetch("epa/index.json").then(r => r.ok ? r.json() : null).then(j => { EPA.idx = j; }).catch(() => {});
+function loadEpaMonth(m){
+  if(!EPA.idx || !EPA.idx.months.includes(m)) return Promise.resolve();
+  if(!EPA.loading[m]) EPA.loading[m] = fetch(`epa/${m}.json`).then(r => r.ok ? r.json() : null).then(j => { if(j) EPA.m[m] = j; }).catch(() => {});
+  return EPA.loading[m];
+}
+// measured tonnes of CO2 from New York plants for one chart point (an hour, or a whole day)
+function epaTonnes(p){
+  if(!EPA.idx) return null;
+  if(p.h == null){ const v = EPA.idx.daily[p.d]; return v ? v[0] : null; }
+  const mm = EPA.m[p.d.slice(0,7)], day = mm && mm.days[p.d]; return day ? day.co2[p.h] : null;
+}
+// same unit as the estimate: measured plants plus estimated imports, per kWh supplied
+const co2Measured = p => { const t = epaTonnes(p); if(t == null) return null; const sup = SRC.reduce((a,s) => a + p[s.k], 0) || 1; return (t*1000 + p.imports*CO2F.imports) / sup; };
 function stripValue(p){
   const e = EXTRA[p.d];
   if(STRIP.kind === "carbon") return co2Of(p);
@@ -987,36 +1022,116 @@ async function drawStrip(){
   const svg = $("strip"); if(!svg || !MAIN) return;
   const pts = MAIN.pts, months = [...new Set(pts.map(p => p.d.slice(0,7)))];
   if(STRIP.kind !== "carbon") await Promise.all(months.map(loadExtra));
+  else { await epaReady; if(!MAIN.daily) await Promise.all(months.map(loadEpaMonth)); }
   svg.innerHTML = "";
   document.querySelectorAll("#stripKind button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === STRIP.kind));
   $("stripZone").hidden = STRIP.kind !== "price";
   const W = Math.max(300, svg.parentNode.clientWidth - 28), small = W < 560, H = small ? 130 : 150;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const L = small?34:46, R = 6, T = 10, B = 22, iw = W-L-R, ih = H-T-B, n = pts.length, daily = MAIN.daily;
-  const vals = pts.map(stripValue), ok = vals.filter(v => v != null);
+  const est = pts.map(stripValue);
+  const meas = STRIP.kind === "carbon" ? pts.map(co2Measured) : est.map(() => null), hasM = meas.some(v => v != null);
+  const vals = est.map((v,i) => meas[i] != null ? meas[i] : v); // the headline value: measured when EPA has it
+  const ok = est.concat(meas).filter(v => v != null);
+  const lg = $("stripLegend"); lg.hidden = !(STRIP.kind === "carbon" && hasM);
+  if(!lg.hidden) lg.innerHTML = '<span><i class="ln ms"></i>Measured plants (EPA) + estimated imports</span><span><i class="ln es"></i>Estimate from the power mix</span>';
   const unit = STRIP.kind === "price" ? "$/MWh" : STRIP.kind === "carbon" ? "g CO2/kWh" : "°F";
   $("stripSub").textContent = STRIP.kind === "price" ? `${ZONE_NAME[STRIP.zone]}, ${daily ? "daily average" : "each hour"}, real-time market` :
-    STRIP.kind === "carbon" ? `estimated from the power mix, ${daily ? "daily" : "each hour"}` : `statewide average, ${daily ? "daily average" : "each hour"}`;
+    STRIP.kind === "carbon" ? (hasM ? `per kWh supplied, ${daily ? "daily" : "each hour"}${meas.some(v => v == null) ? `; EPA measurements run through ${fmtDs(EPA.idx.through)} so far` : ""}` :
+      `estimated from the power mix, ${daily ? "daily" : "each hour"}. EPA's measured numbers arrive 2 to 3 months later${EPA.idx ? ` (now through ${fmtD(EPA.idx.through)})` : ""}`) : `statewide average, ${daily ? "daily average" : "each hour"}`;
   if(!ok.length){ const t = el("text", {x:L, y:T+20, class:"tick"}, svg); t.textContent = "No data for this range yet"; return; }
-  const lo = STRIP.kind === "carbon" ? 0 : Math.min(...ok), hi = Math.max(...ok);
+  const lo = STRIP.kind === "carbon" ? 0 : Math.min(...ok), hi = Math.max(...ok), top = Math.max(...vals.filter(v => v != null));
   const base0 = STRIP.kind === "carbon" ? 0 : lo - (hi - lo)*0.15;
   const nt = niceTop(Math.max(1, (hi - base0)*1.08), 4), y0 = Math.floor(base0/nt.step)*nt.step;
   const y1 = y0 + Math.max(nt.step, Math.ceil((hi*1.02 - y0)/nt.step)*nt.step);
   const x = i => daily ? L + iw*(i+0.5)/n : L + (n<=1 ? 0 : iw*i/(n-1)), y = v => T + ih*(1 - (v - y0)/(y1 - y0));
   for(let k = 0, v = y0; v <= y1 + 1e-6; k++, v = y0 + k*nt.step){ el("line", {x1:L, x2:W-R, y1:y(v), y2:y(v), stroke:cssv("--hair")}, svg); const t = el("text", {x:L-6, y:y(v)+4, "text-anchor":"end", class:"tick"}, svg); t.textContent = STRIP.kind === "price" ? `$${+v.toFixed(0)}` : `${+v.toFixed(0)}`; }
   const c = cssv(STRIP.kind === "price" ? "--chpe" : STRIP.kind === "carbon" ? "--gas" : "--hydro");
-  let d = "", pen = false; vals.forEach((v,i) => { if(v == null){ pen = false; return; } d += `${pen ? "L" : "M"}${x(i)},${y(v)} `; pen = true; });
-  el("path", {d: d.trim(), fill:"none", stroke:c, "stroke-width":2, "stroke-linejoin":"round"}, svg);
+  const line = (arr, attrs) => { let d = "", pen = false; arr.forEach((v,i) => { if(v == null){ pen = false; return; } d += `${pen ? "L" : "M"}${x(i)},${y(v)} `; pen = true; }); if(d) el("path", {d: d.trim(), fill:"none", "stroke-linejoin":"round", ...attrs}, svg); };
+  if(hasM){ line(est, {stroke:cssv("--ink3"), "stroke-width":1.5, "stroke-dasharray":"4 3"}); line(meas, {stroke:c, "stroke-width":2}); }
+  else line(vals, {stroke:c, "stroke-width":2});
   const u = el("text", {x:L+4, y:T+12, class:"tick"}, svg); u.textContent = unit;
   const cross = el("line", {y1:T, y2:T+ih, stroke:cssv("--ink"), opacity:0}, svg), dot = el("circle", {r:4, fill:c, stroke:cssv("--surface"), "stroke-width":2, opacity:0}, svg);
   STRIP.mark = i => { if(i == null || vals[i] == null){ cross.setAttribute("opacity",0); dot.setAttribute("opacity",0); return; }
     cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("opacity", .5); dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(vals[i])); dot.setAttribute("opacity", 1);
-    $("stripScrub").textContent = `${daily ? fmtD(pts[i].d, true) : `${hr(pts[i].h)}, ${fmtDs(pts[i].d)}`}: ${STRIP.kind === "price" ? "$" + vals[i].toFixed(2) + " per MWh" : STRIP.kind === "carbon" ? Math.round(vals[i]) + " g CO2 per kWh" : vals[i].toFixed(0) + "°F"}`; };
-  const avg = ok.reduce((a,b) => a+b, 0)/ok.length, mxi = vals.indexOf(hi);
-  $("stripScrub").textContent = `Average ${STRIP.kind === "price" ? "$" + avg.toFixed(2) + " per MWh" : STRIP.kind === "carbon" ? Math.round(avg) + " g CO2 per kWh" : avg.toFixed(0) + "°F"} · highest ${STRIP.kind === "price" ? "$" + hi.toFixed(0) : STRIP.kind === "carbon" ? Math.round(hi) : hi.toFixed(0) + "°F"} ${daily ? "on " + fmtDs(pts[mxi].d) : "at " + hr(pts[mxi].h)}`;
+    const when = daily ? fmtD(pts[i].d, true) : `${hr(pts[i].h)}, ${fmtDs(pts[i].d)}`;
+    $("stripScrub").textContent = `${when}: ${STRIP.kind === "price" ? "$" + vals[i].toFixed(2) + " per MWh" : STRIP.kind !== "carbon" ? vals[i].toFixed(0) + "°F" :
+      meas[i] != null ? `measured ${Math.round(meas[i])} g CO2 per kWh, our estimate ${Math.round(est[i])}` : `estimated ${Math.round(est[i])} g CO2 per kWh${hasM ? " (EPA measurement not out yet)" : ""}`}`; };
+  const okv = vals.filter(v => v != null), avg = okv.reduce((a,b) => a+b, 0)/okv.length, mxi = vals.indexOf(top);
+  const mi = meas.map((v,i) => v != null ? i : -1).filter(i => i >= 0), mAvg = a => mi.reduce((s,i) => s + a[i], 0)/mi.length;
+  $("stripScrub").textContent = STRIP.kind === "carbon" && hasM ? `Measured average ${Math.round(mAvg(meas))} g CO2 per kWh, our estimate ${Math.round(mAvg(est))} · highest ${Math.round(top)} ${daily ? "on " + fmtDs(pts[mxi].d) : "at " + hr(pts[mxi].h)}` :
+    `Average ${STRIP.kind === "price" ? "$" + avg.toFixed(2) + " per MWh" : STRIP.kind === "carbon" ? Math.round(avg) + " g CO2 per kWh" : avg.toFixed(0) + "°F"} · highest ${STRIP.kind === "price" ? "$" + top.toFixed(0) : STRIP.kind === "carbon" ? Math.round(top) : top.toFixed(0) + "°F"} ${daily ? "on " + fmtDs(pts[mxi].d) : "at " + hr(pts[mxi].h)}`;
   const hit = el("rect", {x:L, y:T, width:iw, height:ih, fill:"transparent"}, svg);
   const at = ev => { const b = svg.getBoundingClientRect(); const vx = (ev.clientX-b.left)*W/b.width; return Math.max(0, Math.min(n-1, daily ? Math.floor((vx-L)/(iw/n)) : Math.round((vx-L)/iw*(n-1)))); };
   hit.addEventListener("pointermove", ev => STRIP.mark(at(ev))); hit.addEventListener("pointerdown", ev => STRIP.mark(at(ev)));
+}
+
+
+/* ---------- carbon check: our estimate against EPA's measured numbers ---------- */
+const mLabel = m => `${MON[+m.slice(5)-1]} ${m.slice(0,4)}`;
+const pctS = v => `${v < 0 ? "-" : "+"}${Math.abs(Math.round(100*v))}%`;
+async function renderEpaCard(){
+  const card = $("epaCard"); if(!card || card.dataset.done) return; card.dataset.done = "1";
+  await epaReady; if(!EPA.idx) return;
+  const rows = EPA.idx.months.map(m => { let est = 0, mea = 0, n = 0;
+    DAYS.forEach((d,i) => { if(!d.d.startsWith(m)) return; const e = EPA.idx.daily[d.d]; if(!e) return;
+      mea += e[0]; est += (DAILY[i].gas*CO2F.gas + DAILY[i].other*CO2F.other)/1000; n++; });
+    return {m, est, mea, n, diff: mea ? est/mea - 1 : 0}; }).filter(r => r.n >= 25);
+  if(!rows.length) return;
+  card.hidden = false; EPA.rows = rows;
+  const all = rows.reduce((a,r) => a + r.est, 0) / rows.reduce((a,r) => a + r.mea, 0) - 1;
+  const worst = rows.reduce((a,r) => Math.abs(r.diff) > Math.abs(a.diff) ? r : a, rows[0]);
+  EPA.summary = {all, worst};
+  const lead = $("epaLead"); lead.innerHTML = "";
+  lead.append("Every large fossil power plant in New York reports its carbon to the EPA (Environmental Protection Agency) every hour, from monitors on the plant. From ",
+    mLabel(rows[0].m), " to ", mLabel(rows[rows.length-1].m), ", our estimate came out ");
+  const b = document.createElement("b"); b.textContent = `${Math.abs(Math.round(100*all))}% ${all < 0 ? "low" : "high"}`; lead.append(b,
+    `. It is closest in spring and fall, and runs low in very cold or very hot months, when older, less efficient plants and oil-burning units run.`);
+  drawEpaChart(); await selectEpaMonth(rows[rows.length-1].m);
+  $("epaNote").innerHTML = "";
+  const note = $("epaNote"), a = (href, txt) => { const l = document.createElement("a"); l.href = href; l.textContent = txt; l.target = "_blank"; l.rel = "noopener"; return l; };
+  note.append("Source: ", a("https://campd.epa.gov/data/bulk-data-files", "EPA Clean Air Markets Program Data"),
+    ", hourly emissions files (about 6 GB, of which about 5.7 million rows are New York). Our yearly and monthly summaries of them are ",
+    a("https://github.com/Khanjan30/ny-grid-daily/tree/main/public/epa", "here"),
+    ", built by ", a("https://github.com/Khanjan30/ny-grid-daily/blob/main/epa_build.py", "this script"),
+    ". It covers fossil units of about 25 MW and up; smaller plants and imports are still estimated. Output is measured at the plant, before the plant's own use, so tonnes per MWh here read slightly lower than per unit delivered. ",
+    `Measured numbers run through ${fmtD(EPA.idx.through)}; EPA posts each quarter about 2 to 3 months after it ends, and this site picks it up within a week.`);
+}
+function drawEpaChart(){
+  const svg = $("epaChart"), rows = EPA.rows; if(!svg || !rows) return; svg.innerHTML = "";
+  const W = Math.max(300, svg.parentNode.clientWidth - 28), small = W < 560, H = small ? 170 : 200;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const L = small?34:46, R = 8, T = 12, B = 24, iw = W-L-R, ih = H-T-B, n = rows.length;
+  const hi = Math.max(...rows.map(r => Math.max(r.est, r.mea)))/1000, nt = niceTop(hi*1.05, 4);
+  const x = i => L + (n <= 1 ? iw/2 : iw*i/(n-1)), y = v => T + ih*(1 - v/nt.top);
+  for(let v = 0; v <= nt.top + 1e-6; v += nt.step){ el("line", {x1:L, x2:W-R, y1:y(v), y2:y(v), stroke: v === 0 ? cssv("--axis") : cssv("--hair")}, svg);
+    const t = el("text", {x:L-6, y:y(v)+4, "text-anchor":"end", class:"tick"}, svg); t.textContent = n0(v); }
+  rows.forEach((r,i) => { if(r.m.endsWith("-01") || i === 0){ const t = el("text", {x:x(i), y:H-7, "text-anchor": i === 0 ? "start" : "middle", class:"tick"}, svg); t.textContent = r.m.endsWith("-01") ? r.m.slice(0,4) : MON[+r.m.slice(5)-1]; }
+    else if(!small && +r.m.slice(5) % 3 === 1){ const t = el("text", {x:x(i), y:H-7, "text-anchor":"middle", class:"tick"}, svg); t.textContent = MON[+r.m.slice(5)-1]; } });
+  const path = (k, attrs) => el("path", {d: rows.map((r,i) => `${i ? "L" : "M"}${x(i)},${y(r[k]/1000)}`).join(""), fill:"none", "stroke-linejoin":"round", ...attrs}, svg);
+  path("est", {stroke:cssv("--ink3"), "stroke-width":1.5, "stroke-dasharray":"4 3"}); path("mea", {stroke:cssv("--gas"), "stroke-width":2});
+  rows.forEach((r,i) => el("circle", {cx:x(i), cy:y(r.mea/1000), r: r.m === EPA.sel ? 5 : 3, fill:cssv("--gas"), stroke:cssv("--surface"), "stroke-width":2}, svg));
+  const hit = el("rect", {x:L-6, y:T, width:iw+12, height:ih, fill:"transparent", style:"cursor:pointer"}, svg);
+  const at = ev => { const b = svg.getBoundingClientRect(), vx = (ev.clientX-b.left)*W/b.width; return Math.max(0, Math.min(n-1, Math.round((vx-L)/iw*(n-1)))); };
+  const read = i => { const r = rows[i]; $("epaScrub").textContent = `${mLabel(r.m)}: measured ${n0(r.mea/1000)} thousand tonnes, our estimate ${n0(r.est/1000)} (${pctS(r.diff)})`; };
+  hit.addEventListener("pointermove", ev => read(at(ev)));
+  hit.addEventListener("pointerdown", ev => { const i = at(ev); read(i); selectEpaMonth(rows[i].m); });
+  read(rows.findIndex(r => r.m === EPA.sel) >= 0 ? rows.findIndex(r => r.m === EPA.sel) : n-1);
+}
+async function selectEpaMonth(m){
+  EPA.sel = m; await loadEpaMonth(m); const mm = EPA.m[m], r = EPA.rows.find(x => x.m === m); if(!mm || !r) return;
+  const {all, worst} = EPA.summary, q = mm.quality || {};
+  const tl = $("epaTiles"); tl.innerHTML = "";
+  tl.append(tile("Our estimate vs measured", pctS(all), `${mLabel(EPA.rows[0].m)} to ${mLabel(EPA.rows[EPA.rows.length-1].m)}`),
+    tile("Furthest off", pctS(worst.diff), mLabel(worst.m)),
+    tile(`${mLabel(m)}`, pctS(r.diff), `${n0(r.mea/1000)} thousand tonnes measured`),
+    tile("Directly measured", `${Math.round(100*(q.MEASURE || 0))}%`, `of ${mLabel(m)} carbon; the rest uses EPA's fill-in rules for gaps`));
+  $("epaPlantsHead").textContent = `Biggest emitters, ${mLabel(m)} (${mm.plant_count} plants reported). Tap the chart to pick a month.`;
+  const t = $("epaPlants"); t.innerHTML = "";
+  const tr = cells => { const row = document.createElement("tr"); cells.forEach(([tag, txt]) => { const c = document.createElement(tag); c.textContent = txt; row.appendChild(c); }); t.appendChild(row); };
+  tr([["th","Plant"],["th","Main fuel"],["th","CO2, thousand t"],["th","Output, GWh"],["th","t CO2 per MWh"]]);
+  mm.plants.slice(0, 8).forEach(([name, fuel, co2, mwh]) => tr([["td", name], ["td", (fuel || "").replace("Pipeline ", "")], ["td", (co2/1000).toFixed(1)], ["td", n0(mwh/1000)], ["td", mwh ? (co2/mwh).toFixed(2) : "n/a"]]));
+  drawEpaChart();
 }
 
 /* ---------- notable days, found from the data ---------- */
