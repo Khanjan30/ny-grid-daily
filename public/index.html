@@ -93,6 +93,7 @@
   .ln.ms{border-color:var(--gas)} .ln.es{border-color:var(--ink3);border-top-style:dashed}
   .lead{color:var(--ink2);font-size:14px;line-height:1.5;margin:6px 0 12px;max-width:820px}
   .lead b{color:var(--ink)}
+  #epaPlants td:first-child,#epaPlants th{white-space:normal}
   .ln.ours{border-color:var(--chpe)} .ln.op{border-color:var(--ink3);border-top-style:dashed} .ln.act{border-color:var(--ink)}
   .sq{width:10px;height:10px;border-radius:2px} .sq.ours{background:var(--chpe)} .sq.bt{background:var(--chpe);opacity:.4}
   .dot{width:8px;height:8px;border-radius:50%} .dot.op{background:var(--ink2)}
@@ -1094,7 +1095,7 @@ async function renderEpaCard(){
     ", hourly emissions files (about 6 GB, of which about 5.7 million rows are New York). Our yearly and monthly summaries of them are ",
     a("https://github.com/Khanjan30/ny-grid-daily/tree/main/public/epa", "here"),
     ", built by ", a("https://github.com/Khanjan30/ny-grid-daily/blob/main/epa_build.py", "this script"),
-    ". It covers fossil units of about 25 MW and up; smaller plants and imports are still estimated. Output is measured at the plant, before the plant's own use, so tonnes per MWh here read slightly lower than per unit delivered. ",
+    ". Plants burn natural gas unless noted. It covers fossil units of about 25 MW and up; smaller plants and imports are still estimated. Output is measured at the plant, before the plant's own use, so tonnes per MWh here read slightly lower than per unit delivered. ",
     `Measured numbers run through ${fmtD(EPA.idx.through)}; EPA posts each quarter about 2 to 3 months after it ends, and this site picks it up within a week.`);
 }
 function drawEpaChart(){
@@ -1106,7 +1107,7 @@ function drawEpaChart(){
   const x = i => L + (n <= 1 ? iw/2 : iw*i/(n-1)), y = v => T + ih*(1 - v/nt.top);
   for(let v = 0; v <= nt.top + 1e-6; v += nt.step){ el("line", {x1:L, x2:W-R, y1:y(v), y2:y(v), stroke: v === 0 ? cssv("--axis") : cssv("--hair")}, svg);
     const t = el("text", {x:L-6, y:y(v)+4, "text-anchor":"end", class:"tick"}, svg); t.textContent = n0(v); }
-  rows.forEach((r,i) => { if(r.m.endsWith("-01") || i === 0){ const t = el("text", {x:x(i), y:H-7, "text-anchor": i === 0 ? "start" : "middle", class:"tick"}, svg); t.textContent = r.m.endsWith("-01") ? r.m.slice(0,4) : MON[+r.m.slice(5)-1]; }
+  rows.forEach((r,i) => { if(r.m.endsWith("-01") || (i === 0 && !small)){ const t = el("text", {x:x(i), y:H-7, "text-anchor": i === 0 ? "start" : "middle", class:"tick"}, svg); t.textContent = r.m.endsWith("-01") ? r.m.slice(0,4) : MON[+r.m.slice(5)-1]; }
     else if(!small && +r.m.slice(5) % 3 === 1){ const t = el("text", {x:x(i), y:H-7, "text-anchor":"middle", class:"tick"}, svg); t.textContent = MON[+r.m.slice(5)-1]; } });
   const path = (k, attrs) => el("path", {d: rows.map((r,i) => `${i ? "L" : "M"}${x(i)},${y(r[k]/1000)}`).join(""), fill:"none", "stroke-linejoin":"round", ...attrs}, svg);
   path("est", {stroke:cssv("--ink3"), "stroke-width":1.5, "stroke-dasharray":"4 3"}); path("mea", {stroke:cssv("--gas"), "stroke-width":2});
@@ -1129,8 +1130,9 @@ async function selectEpaMonth(m){
   $("epaPlantsHead").textContent = `Biggest emitters, ${mLabel(m)} (${mm.plant_count} plants reported). Tap the chart to pick a month.`;
   const t = $("epaPlants"); t.innerHTML = "";
   const tr = cells => { const row = document.createElement("tr"); cells.forEach(([tag, txt]) => { const c = document.createElement(tag); c.textContent = txt; row.appendChild(c); }); t.appendChild(row); };
-  tr([["th","Plant"],["th","Main fuel"],["th","CO2, thousand t"],["th","Output, GWh"],["th","t CO2 per MWh"]]);
-  mm.plants.slice(0, 8).forEach(([name, fuel, co2, mwh]) => tr([["td", name], ["td", (fuel || "").replace("Pipeline ", "")], ["td", (co2/1000).toFixed(1)], ["td", n0(mwh/1000)], ["td", mwh ? (co2/mwh).toFixed(2) : "n/a"]]));
+  tr([["th","Plant"],["th","CO2, thousand t"],["th","Output, GWh"],["th","t per MWh"]]);
+  mm.plants.slice(0, 8).forEach(([name, fuel, co2, mwh]) => { const f = (fuel || "").replace("Pipeline ", "");
+    tr([["td", f && f !== "Natural Gas" ? `${name} (${f.toLowerCase()})` : name], ["td", (co2/1000).toFixed(1)], ["td", n0(mwh/1000)], ["td", mwh ? (co2/mwh).toFixed(2) : "n/a"]]); });
   drawEpaChart();
 }
 
