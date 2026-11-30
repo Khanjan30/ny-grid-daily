@@ -107,6 +107,12 @@
   .badge.win{color:#0b0e14;background:var(--wind)}
   .when{font-weight:800;font-size:16px}
   .whensub{color:var(--ink3);font-size:12.5px;margin-bottom:10px}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin:4px 0 2px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
+  .strip-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 2px;padding-top:12px;border-top:1px solid var(--hair)}
+  select{font:inherit;font-size:13px;color:var(--ink);background:var(--raise);border:1px solid var(--hair);border-radius:8px;padding:6px 8px}
+  .stale{color:var(--gas)}
   .proof-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
   .proof-actions a{text-decoration:none}
   .ok{color:var(--wind);font-weight:700}
@@ -130,11 +136,34 @@
     <div class="tag">New York's power supply, hour by hour, over the last two years</div>
     <span class="spacer"></span>
     <div class="seg tabs" id="tabs" role="tablist">
-      <button data-tab="mix" aria-pressed="true" role="tab">Power mix</button>
+      <button data-tab="now" aria-pressed="true" role="tab">Right now</button>
+      <button data-tab="mix" role="tab">Power mix</button>
       <button data-tab="fc" role="tab">Tomorrow's forecast</button>
     </div>
   </header>
-<div id="tabMix">
+<div id="tabNow">
+  <section class="fc-hero">
+    <div class="fc-kicker" id="nowKicker">Loading live data</div>
+    <h2 class="fc-head" id="nowHead"></h2>
+  </section>
+  <div class="tiles" id="nowTiles"></div>
+  <div class="board">
+    <section class="card">
+      <div class="chart-head"><span class="chart-title">Today so far</span><span class="chart-sub">where the power is coming from, every 5 minutes</span></div>
+      <div class="legend" id="nowLegend"></div>
+      <div class="scrub" id="nowScrub">Tap or drag across the chart to read any moment</div>
+      <svg id="nowChart" class="fcsvg" role="img" aria-label="Today's power mix so far"></svg>
+    </section>
+    <aside class="card" id="nowLines"></aside>
+  </div>
+  <section class="card" style="margin-top:12px">
+    <div class="chart-head"><span class="chart-title">Price today</span><span class="chart-sub">dollars per megawatt-hour in the real-time market, every 5 minutes</span></div>
+    <div class="legend2" id="nowPriceLegend"></div>
+    <div class="scrub" id="nowPriceScrub">Tap or drag across the chart to read any moment</div>
+    <svg id="nowPrice" class="fcsvg" role="img" aria-label="Today's electricity price by zone"></svg>
+  </section>
+</div>
+<div id="tabMix" hidden>
 
   <div class="controls" role="toolbar" aria-label="Time range">
     <span class="range-label" id="rangeLabel"></span>
@@ -166,6 +195,13 @@
       <div class="chips" id="chips"></div>
       <div class="scrub" id="scrub" aria-live="polite"></div>
       <svg id="main" role="img" aria-label="Hourly supply by source"></svg>
+      <div class="strip-head">
+        <div class="seg" id="stripKind"><button data-k="price" aria-pressed="true">Price</button><button data-k="carbon">Carbon</button><button data-k="temp">Temperature</button></div>
+        <select id="stripZone" aria-label="Price zone"></select>
+        <span class="chart-sub" id="stripSub"></span>
+      </div>
+      <div class="scrub" id="stripScrub"></div>
+      <svg id="strip" class="fcsvg" role="img" aria-label="Price, carbon or temperature for the same time range"></svg>
     </section>
     <aside class="card readout" id="readout" aria-live="polite"></aside>
   </div>
@@ -177,6 +213,7 @@
       <span class="spacer"></span>
       <button class="btn" id="tableBtn" aria-expanded="false">Show table</button>
     </div>
+    <div class="chips" id="notable" aria-label="Notable days"></div>
     <svg id="ov" role="img" aria-label="Two-year daily energy by source with a selection window"></svg>
     <div class="tablewrap" id="tablewrap"></div>
   </section>
@@ -249,7 +286,8 @@
     Data: <a href="https://mis.nyiso.com/public/">NYISO (New York Independent System Operator) public archive</a>.
     Generation by fuel and flows on every power line into the state are 5-minute readings averaged to the hour; demand is the operator's hourly integrated load; rooftop solar is the operator's estimate.
     The Québec cable is the CHPE (Champlain Hudson Power Express) line into New York City. "Other imports" is net flow on all other lines, shown as zero in hours when New York exported on balance.
-    "Other" is biomass, landfill gas, oil and similar small sources. Carbon-free counts nuclear, hydro, wind, solar and the Québec cable.
+    "Other" is biomass, landfill gas, oil and similar small sources. Prices are the real-time market price in each zone.
+    Carbon is an estimate from the power mix: 400 g of CO2 per kWh for gas, 200 for other small plants, 350 for imports other than the Québec cable, and zero for nuclear, hydro, wind, solar and the Québec cable. Temperatures are from Open-Meteo. Carbon-free counts nuclear, hydro, wind, solar and the Québec cable.
     <span id="built"></span>
   </p>
 </main>
@@ -291,13 +329,13 @@ function rowOf(series, r){
     load: g("load"), nyc: g("nyc"), massena: g("hq_massena"), ne: g("ne_total"), pjm: g("pjm_total"), ontario: g("ontario"),
   };
 }
+let SERIES_IDX = null; const MONTHS = {}, LOADED = {};
+function loadMonth(m){ if(!MONTHS[m]) MONTHS[m] = fetch(`data/${m}.json`).then(r => r.json()).then(obj => { for(const [d,H] of Object.entries(obj)) HOURS[d] = H.map(r => rowOf(SERIES_IDX, r)); LOADED[m] = true; }); return MONTHS[m]; }
+const monthsIn = () => [...new Set(DAYS.slice(startIdx(), state.end + 1).map(d => d.d.slice(0,7)))];
 async function load(){
   const index = await fetch("data/index.json").then(r => r.json());
-  DAYS = index.days; DAYS.forEach((d,i) => IDX[d.d] = i);
-  const months = [...new Set(DAYS.map(d => d.d.slice(0,7)))];
-  const got = await Promise.all(months.map(m => fetch(`data/${m}.json`).then(r => r.json())));
-  got.forEach(obj => { for(const [d,H] of Object.entries(obj)) HOURS[d] = H.map(r => rowOf(index.series, r)); });
-  DAILY = DAYS.map(d => { const t = {}; SRC.forEach(s => t[s.k] = 0); (HOURS[d.d]||[]).forEach(r => SRC.forEach(s => t[s.k] += r[s.k])); return t; });
+  DAYS = index.days; DAYS.forEach((d,i) => IDX[d.d] = i); SERIES_IDX = index.series;
+  DAILY = DAYS.map(d => Object.fromEntries(index.totals.map((k,i) => [k, d.t[i]])));
   $("built").textContent = `Covers ${fmtD(DAYS[0].d)} to ${fmtD(DAYS[DAYS.length-1].d)}. Updated ${index.built.replace("T"," ").replace("Z"," UTC")}.`;
 }
 
@@ -313,7 +351,7 @@ function rangeRows(){
 function setRange(end, days, keepHash){
   state.days = Math.max(1, Math.min(days, DAYS.length));
   state.end = Math.max(state.days-1, Math.min(end, DAYS.length-1));
-  if(!keepHash && $("tabFc").hidden) history.replaceState(null, "", `#${DAYS[state.end].d}/${state.days}/${state.mode}`);
+  if(!keepHash && !$("tabMix").hidden) history.replaceState(null, "", `#${DAYS[state.end].d}/${state.days}/${state.mode}`);
   render();
 }
 const visible = () => SRC.filter(s => state.on[s.k]);
@@ -403,7 +441,7 @@ function drawMain(){
     state.hover = i;
     if(daily){ marks.querySelectorAll("g").forEach(c => c.setAttribute("opacity", +c.dataset.i === i ? 1 : .6)); }
     else { cross.setAttribute("opacity", 1); vline.setAttribute("x1", x(i)); vline.setAttribute("x2", x(i)); }
-    renderReadout();
+    renderReadout(); if(STRIP.mark) STRIP.mark(i);
   };
   const clear = () => { state.hover = null; cross.setAttribute("opacity",0); marks.querySelectorAll("g").forEach(c => c.removeAttribute("opacity")); renderReadout(); };
   hit.addEventListener("pointermove", ev => showAt(idxAt(ev)));
@@ -617,9 +655,13 @@ function renderControls(){
   $("prev").disabled = startIdx() <= 0; $("next").disabled = state.end >= DAYS.length-1;
   $("rangeLabel").textContent = state.days === 1 ? fmtD(DAYS[state.end].d, true) : `${fmtDs(DAYS[startIdx()].d)} to ${fmtD(DAYS[state.end].d)}`;
 }
-function render(fast){
+let RENDER_ID = 0;
+async function render(fast){
+  const id = ++RENDER_ID;
+  const miss = monthsIn().filter(m => !LOADED[m]);
+  if(miss.length){ await Promise.all(miss.map(loadMonth)); if(id !== RENDER_ID) return; }
   state.hover = null;
-  renderControls(); renderChips(); drawMain(); renderReadout(); renderTiles(); drawOverview();
+  renderControls(); renderChips(); drawMain(); renderReadout(); renderTiles(); drawOverview(); renderNotable(); drawStrip();
   if(!fast) renderTable();
 }
 function stopPlay(){ if(state.playing){ clearInterval(state.playing); state.playing = null; $("play").setAttribute("aria-pressed","false"); $("play").innerHTML = "&#9654; Play"; } }
@@ -638,11 +680,11 @@ function bind(){
   };
   $("tableBtn").onclick = () => { const w = $("tablewrap"); const show = !w.classList.contains("show"); w.classList.toggle("show", show); $("tableBtn").setAttribute("aria-expanded", show); $("tableBtn").textContent = show ? "Hide table" : "Show table"; renderTable(); };
   document.addEventListener("keydown", e => {
-    if(e.target.tagName === "INPUT" || e.target.id === "main" || !$("tabFc").hidden) return;
+    if(e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.id === "main" || $("tabMix").hidden) return;
     if(e.key === "ArrowLeft"){ stopPlay(); setRange(state.end - 1, state.days); }
     if(e.key === "ArrowRight"){ stopPlay(); setRange(state.end + 1, state.days); }
   });
-  let lw = innerWidth, t; addEventListener("resize", () => { if(innerWidth === lw) return; lw = innerWidth; clearTimeout(t); t = setTimeout(() => { if(!$("tabFc").hidden && FC.data) renderFc(); else render(); }, 120); });
+  let lw = innerWidth, t; addEventListener("resize", () => { if(innerWidth === lw) return; lw = innerWidth; clearTimeout(t); t = setTimeout(() => { if(!$("tabFc").hidden && FC.data) renderFc(); else if(!$("tabNow").hidden && LIVE.data) renderNow(); else render(); }, 120); });
 }
 
 /* ---------- forecast tab ---------- */
@@ -650,8 +692,9 @@ const FC = {data:null, area:"load", past:null};
 const gwv = v => (v/1000).toFixed(1);
 async function openTab(t){
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === t));
-  $("tabMix").hidden = t !== "mix"; $("tabFc").hidden = t !== "fc";
-  history.replaceState(null, "", t === "fc" ? "#forecast" : `#${DAYS[state.end].d}/${state.days}/${state.mode}`);
+  $("tabNow").hidden = t !== "now"; $("tabMix").hidden = t !== "mix"; $("tabFc").hidden = t !== "fc";
+  history.replaceState(null, "", t === "fc" ? "#forecast" : t === "now" ? "#now" : `#${DAYS[state.end].d}/${state.days}/${state.mode}`);
+  if(t === "now"){ if(LIVE.data) renderNow(); startLive(); return; }
   if(t === "fc"){
     if(!FC.data){
       try { FC.data = await fetch("forecast.json", {cache:"no-store"}).then(r => { if(!r.ok) throw 0; return r.json(); }); }
@@ -698,7 +741,9 @@ function renderFc(){
   const F = FC.data, a = FC.area, nm = a === "load" ? "New York State" : "New York City";
   document.querySelectorAll("#fcArea button").forEach(b => b.setAttribute("aria-pressed", b.dataset.a === a));
   const ours = F.model[a], op = F.operator ? F.operator[a] : null, pk = ours.indexOf(Math.max(...ours));
+  const ageH = (Date.now() - new Date(F.issued.replace("Z", ":00Z")).getTime())/3600e3;
   $("fcKicker").textContent = `Forecast for ${fmtD(F.target, true)}`;
+  if(ageH > 30){ const w = document.createElement("span"); w.className = "stale"; w.textContent = ` · this forecast is ${Math.round(ageH)} hours old, the daily run may have failed`; $("fcKicker").appendChild(w); }
   const head = $("fcHead"); head.textContent = "";
   head.append(document.createTextNode(`${nm} demand should peak at `));
   const b1 = document.createElement("b"); b1.textContent = `${gwv(ours[pk])} GW around ${hr(pk)}`; head.append(b1);
@@ -813,18 +858,204 @@ function renderDrivers(){
   box.appendChild(hint);
 }
 
+/* ---------- right now tab ---------- */
+const LIVE = {data:null, timer:null, hover:null};
+const LIVE_SRC = SRC.filter(s => s.k !== "solar");
+const ZONE_NAME = {"N.Y.C.":"New York City", "LONGIL":"Long Island", "CAPITL":"Capital (Albany)", "WEST":"West (Buffalo)", "HUD VL":"Hudson Valley", "CENTRL":"Central", "GENESE":"Genesee (Rochester)", "NORTH":"North", "MHK VL":"Mohawk Valley", "MILLWD":"Millwood", "DUNWOD":"Dunwoodie"};
+const PRICE_ZONES = [["N.Y.C.","--chpe"], ["LONGIL","--hydro"], ["CAPITL","--wind"], ["WEST","--solar"]];
+const clock = m => { const h = Math.floor(m/60), mm = String(m%60).padStart(2,"0"); return `${h%12===0?12:h%12}:${mm} ${h<12?"AM":"PM"}`; };
+async function loadNow(){
+  try {
+    const r = await fetch("/api/now", {cache:"no-store"}); if(!r.ok) throw new Error(r.status);
+    LIVE.data = await r.json();
+  } catch(e){ $("nowKicker").textContent = "Live data is not available right now"; $("nowHead").textContent = "The grid operator's live files could not be reached. Try again in a few minutes."; return; }
+  renderNow();
+}
+function startLive(){ loadNow(); clearInterval(LIVE.timer); LIVE.timer = setInterval(() => { if(!$("tabNow").hidden) loadNow(); }, 5*60*1000); }
+function liveSupply(p){ return LIVE_SRC.reduce((a,s) => a + (p[s.k] || 0), 0); }
+function renderNow(){
+  const D = LIVE.data, S = D.series; if(!S || !S.length){ $("nowHead").textContent = "No live data yet today."; return; }
+  const p = S[S.length-1], sup = liveSupply(p) || 1;
+  const clean = ["nuclear","hydro","wind","chpe"].reduce((a,k) => a + p[k], 0);
+  const top = [...LIVE_SRC].sort((a,b) => p[b.k] - p[a.k])[0];
+  $("nowKicker").textContent = `Right now · ${clock(D.asof)} · refreshes every 5 minutes`;
+  const head = $("nowHead"); head.textContent = "New York is using ";
+  const b1 = document.createElement("b"); b1.textContent = `${gwv(p.load)} GW`; head.append(b1);
+  head.append(document.createTextNode(`. ${Math.round(100*clean/sup)}% of it is carbon-free, and ${top.name.toLowerCase()} is the biggest source at ${Math.round(100*p[top.k]/sup)}%.`));
+  const h = Math.floor(D.asof/60), op = D.operator.state[h];
+  const tiles = $("nowTiles"); tiles.innerHTML = "";
+  const nycP = p.price["N.Y.C."], nycC = p.co2["N.Y.C."];
+  tiles.append(
+    tile("Demand now", `${gwv(p.load)} GW`, op ? `${Math.abs(Math.round(100*(p.load-op)/op))}% ${p.load >= op ? "above" : "below"} the grid operator's forecast for this hour` : "Statewide, drawn from the grid"),
+    tile("Carbon-free now", `${Math.round(100*clean/sup)}%`, `Gas ${Math.round(100*p.gas/sup)}% · imports ${Math.round(100*p.imports/sup)}%`),
+    tile("NYC price now", nycP != null ? `$${nycP.toFixed(0)}/MWh` : "n/a", nycC != null ? `Each extra unit of power adds ${nycC.toFixed(2)} t of CO2 per MWh` : ""),
+    tile("Québec cable now", `${n0(p.chpe)} MW`, p.chpe >= 1240 ? "Running at its full 1,250 MW" : p.chpe > 0 ? `${Math.round(100*p.chpe/1250)}% of its 1,250 MW capacity` : "Not delivering right now")
+  );
+  const lg = $("nowLegend"); lg.innerHTML = "";
+  LIVE_SRC.forEach(s => { const sp = document.createElement("span"); const i = document.createElement("i"); i.style.background = COL[s.k]; sp.append(i, document.createTextNode(s.name)); lg.appendChild(sp); });
+  const fsp = document.createElement("span"); const fi = document.createElement("i"); fi.style.cssText = `background:none;border-top:2px dashed ${cssv("--ink")};height:0;width:16px;border-radius:0`; fsp.append(fi, document.createTextNode("Grid operator's demand forecast")); lg.appendChild(fsp);
+  drawNowChart(); drawNowPrice(); renderNowLines();
+}
+function timeAxis(svg, W, H, L, R, T, B, small){
+  const iw = W-L-R, x = m => L + iw*m/1440;
+  [0, 360, 720, 1080, 1440].forEach(m => { const t = el("text", {x:x(m), y:H-8, "text-anchor": m===0?"start":m===1440?"end":"middle", class:"tick"}, svg); t.textContent = m===720?"Noon":m===1440?"Midnight":clock(m).replace(":00",""); });
+  return x;
+}
+function drawNowChart(){
+  const D = LIVE.data, S = D.series, svg = $("nowChart"); svg.innerHTML = "";
+  const W = Math.max(300, svg.parentNode.clientWidth - 28), small = W < 560, H = small ? Math.round(W*0.85) : 380;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const L = small?34:46, R = 8, T = 12, B = 26, ih = H-T-B;
+  const opv = D.operator.state.filter(v => v != null);
+  const mx = Math.max(...S.map(p => Math.max(liveSupply(p), p.load)), ...opv);
+  const nt = niceTop(mx*1.03, small?6:8), y = v => T + ih*(1 - v/nt.top);
+  for(let k = 0, v = 0; v <= nt.top + 1e-6; k++, v = k*nt.step){ el("line", {x1:L, x2:W-R, y1:y(v), y2:y(v), stroke: v ? cssv("--hair") : cssv("--axis")}, svg); const t = el("text", {x:L-6, y:y(v)+4, "text-anchor":"end", class:"tick"}, svg); t.textContent = `${+(v/1000).toFixed(1)}${small?"":" GW"}`; }
+  const x = timeAxis(svg, W, H, L, R, T, B, small);
+  const base = S.map(() => 0);
+  LIVE_SRC.forEach(s => {
+    const top = S.map((p,i) => base[i] + p[s.k]);
+    let d = `M${x(S[0].m)},${y(top[0])}`; S.forEach((p,i) => d += `L${x(p.m)},${y(top[i])}`);
+    for(let i = S.length-1; i >= 0; i--) d += `L${x(S[i].m)},${y(base[i])}`;
+    el("path", {d: d+"Z", fill: COL[s.k], stroke: cssv("--surface"), "stroke-width":1}, svg);
+    S.forEach((p,i) => base[i] = top[i]);
+  });
+  let d = ""; D.operator.state.forEach((v,h) => { if(v != null) d += `${d?"L":"M"}${x(h*60+30)},${y(v)}`; });
+  if(d) el("path", {d, fill:"none", stroke:cssv("--ink"), "stroke-width":1.8, "stroke-dasharray":"6 5", opacity:.85}, svg);
+  const nx = x(D.asof);
+  el("line", {x1:nx, x2:nx, y1:T, y2:T+ih, stroke:cssv("--chpe"), "stroke-width":1.5}, svg);
+  const nt2 = el("text", {x:Math.min(nx+6, W-R-30), y:T+12, class:"tick", fill:cssv("--chpe")}, svg); nt2.textContent = "now"; nt2.style.fill = cssv("--chpe");
+  const cross = el("line", {y1:T, y2:T+ih, stroke:cssv("--ink"), opacity:0}, svg);
+  const hit = el("rect", {x:L, y:T, width:W-L-R, height:ih, fill:"transparent"}, svg);
+  const show = ev => { const b = svg.getBoundingClientRect(); const m = ((ev.clientX-b.left)*W/b.width - L)/(W-L-R)*1440;
+    let i = 0; S.forEach((p,k) => { if(Math.abs(p.m - m) < Math.abs(S[i].m - m)) i = k; }); const p = S[i];
+    cross.setAttribute("x1", x(p.m)); cross.setAttribute("x2", x(p.m)); cross.setAttribute("opacity", .5);
+    const sc = $("nowScrub"); sc.textContent = clock(p.m); const sup = liveSupply(p);
+    [["Demand", `${gwv(p.load)} GW`], ["Gas", `${Math.round(100*p.gas/sup)}%`], ["Carbon-free", `${Math.round(100*(p.nuclear+p.hydro+p.wind+p.chpe)/sup)}%`], ["NYC price", p.price["N.Y.C."] != null ? `$${p.price["N.Y.C."].toFixed(0)}` : "n/a"]]
+      .forEach(([k,v]) => { sc.appendChild(document.createTextNode(`  ·  ${k} `)); const bb = document.createElement("b"); bb.textContent = v; sc.appendChild(bb); }); };
+  hit.addEventListener("pointermove", show); hit.addEventListener("pointerdown", show);
+}
+function drawNowPrice(){
+  const S = LIVE.data.series, svg = $("nowPrice"); svg.innerHTML = "";
+  const W = Math.max(300, svg.parentNode.clientWidth - 28), small = W < 560, H = small ? 200 : 230;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const L = small?34:46, R = 8, T = 12, B = 26, ih = H-T-B;
+  const vals = S.flatMap(p => PRICE_ZONES.map(([z]) => p.price[z])).filter(v => v != null);
+  const lo = Math.min(0, ...vals), hi = Math.max(...vals);
+  const nt = niceTop((hi - lo)*1.08, 5), y0 = Math.floor(lo/nt.step)*nt.step, y1 = y0 + Math.ceil((hi*1.04 - y0)/nt.step)*nt.step;
+  const y = v => T + ih*(1 - (v - y0)/(y1 - y0));
+  for(let k = 0, v = y0; v <= y1 + 1e-6; k++, v = y0 + k*nt.step){ el("line", {x1:L, x2:W-R, y1:y(v), y2:y(v), stroke: cssv("--hair")}, svg); const t = el("text", {x:L-6, y:y(v)+4, "text-anchor":"end", class:"tick"}, svg); t.textContent = `$${+v.toFixed(0)}`; }
+  const x = timeAxis(svg, W, H, L, R, T, B, small);
+  PRICE_ZONES.forEach(([z, c]) => { let d = ""; S.forEach(p => { const v = p.price[z]; if(v != null) d += `${d?"L":"M"}${x(p.m)},${y(v)}`; }); el("path", {d, fill:"none", stroke:cssv(c), "stroke-width":2, "stroke-linejoin":"round"}, svg); });
+  const cross = el("line", {y1:T, y2:T+ih, stroke:cssv("--ink"), opacity:0}, svg);
+  const hit = el("rect", {x:L, y:T, width:W-L-R, height:ih, fill:"transparent"}, svg);
+  const show = ev => { const b = svg.getBoundingClientRect(); const m = ((ev.clientX-b.left)*W/b.width - L)/(W-L-R)*1440;
+    let i = 0; S.forEach((p,k) => { if(Math.abs(p.m - m) < Math.abs(S[i].m - m)) i = k; }); const p = S[i];
+    cross.setAttribute("x1", x(p.m)); cross.setAttribute("x2", x(p.m)); cross.setAttribute("opacity", .5);
+    const sc = $("nowPriceScrub"); sc.textContent = clock(p.m);
+    PRICE_ZONES.forEach(([z]) => { sc.appendChild(document.createTextNode(`  ·  ${ZONE_NAME[z]} `)); const bb = document.createElement("b"); bb.textContent = p.price[z] != null ? `$${p.price[z].toFixed(2)}` : "n/a"; sc.appendChild(bb); }); };
+  hit.addEventListener("pointermove", show); hit.addEventListener("pointerdown", show);
+  const lg = $("nowPriceLegend"); lg.innerHTML = "";
+  PRICE_ZONES.forEach(([z, c]) => { const s = document.createElement("span"); const i = document.createElement("i"); i.className = "ln"; i.style.borderColor = cssv(c); s.append(i, document.createTextNode(ZONE_NAME[z])); lg.appendChild(s); });
+}
+function renderNowLines(){
+  const p = LIVE.data.series[LIVE.data.series.length-1], box = $("nowLines"); box.innerHTML = "";
+  const head = document.createElement("div"); head.className = "when"; head.textContent = "Power lines right now"; box.appendChild(head);
+  const sub = document.createElement("div"); sub.className = "whensub"; sub.textContent = "Positive means power flowing into New York"; box.appendChild(sub);
+  [["Québec cable into NYC", p.chpe], ["Older Québec line at Massena", p.massena], ["New England", p.ne], ["PJM (Pennsylvania, New Jersey, Maryland grid)", p.pjm], ["Ontario", p.ontario]].forEach(([k, v]) => {
+    const r = document.createElement("div"); r.className = "inp"; const a = document.createElement("span"); a.textContent = k; const b = document.createElement("b");
+    b.textContent = `${v >= 0 ? "In" : "Out"} ${n0(Math.abs(v))} MW`; b.style.color = v >= 0 ? cssv("--ink") : cssv("--ink2"); r.append(a, b); box.appendChild(r); });
+  const hint = document.createElement("div"); hint.className = "hint"; hint.textContent = "Rooftop solar is not in the live data; the grid operator estimates it the next day. The dashed line on the chart is the grid operator's demand forecast for today."; box.appendChild(hint);
+}
+
+/* ---------- strip under the main chart: price, carbon, temperature ---------- */
+const EXTRA = {}, EXTRA_LOADING = {};
+let STRIP = {kind:"price", zone:"N.Y.C."};
+function loadExtra(m){ if(!EXTRA_LOADING[m]) EXTRA_LOADING[m] = fetch(`data/extra-${m}.json`).then(r => r.ok ? r.json() : null).then(j => { if(j){ EXTRA.zones = j.zones; Object.assign(EXTRA, j.days); } }).catch(() => {}); return EXTRA_LOADING[m]; }
+// estimated carbon intensity of supply, grams of CO2 per kWh (same as kg per MWh)
+const CO2F = {gas: 400, other: 200, imports: 350};
+const co2Of = p => { const sup = SRC.reduce((a,s) => a + p[s.k], 0) || 1; return (p.gas*CO2F.gas + p.other*CO2F.other + p.imports*CO2F.imports) / sup; };
+function stripValue(p){
+  const e = EXTRA[p.d];
+  if(STRIP.kind === "carbon") return co2Of(p);
+  if(!e) return null;
+  const hrs = p.h == null ? [...Array(24).keys()] : [p.h];
+  const pick = h => STRIP.kind === "price" ? (e.price[h] ? e.price[h][EXTRA.zones.indexOf(STRIP.zone)] : null) : e.temp_state[h];
+  const v = hrs.map(pick).filter(v => v != null);
+  return v.length ? v.reduce((a,b) => a+b, 0)/v.length : null;
+}
+async function drawStrip(){
+  const svg = $("strip"); if(!svg || !MAIN) return;
+  const pts = MAIN.pts, months = [...new Set(pts.map(p => p.d.slice(0,7)))];
+  if(STRIP.kind !== "carbon") await Promise.all(months.map(loadExtra));
+  svg.innerHTML = "";
+  document.querySelectorAll("#stripKind button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === STRIP.kind));
+  $("stripZone").hidden = STRIP.kind !== "price";
+  const W = Math.max(300, svg.parentNode.clientWidth - 28), small = W < 560, H = small ? 130 : 150;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const L = small?34:46, R = 6, T = 10, B = 22, iw = W-L-R, ih = H-T-B, n = pts.length, daily = MAIN.daily;
+  const vals = pts.map(stripValue), ok = vals.filter(v => v != null);
+  const unit = STRIP.kind === "price" ? "$/MWh" : STRIP.kind === "carbon" ? "g CO2/kWh" : "°F";
+  $("stripSub").textContent = STRIP.kind === "price" ? `${ZONE_NAME[STRIP.zone]}, ${daily ? "daily average" : "each hour"}, real-time market` :
+    STRIP.kind === "carbon" ? `estimated from the power mix, ${daily ? "daily" : "each hour"}` : `statewide average, ${daily ? "daily average" : "each hour"}`;
+  if(!ok.length){ const t = el("text", {x:L, y:T+20, class:"tick"}, svg); t.textContent = "No data for this range yet"; return; }
+  const lo = STRIP.kind === "carbon" ? 0 : Math.min(...ok), hi = Math.max(...ok);
+  const base0 = STRIP.kind === "carbon" ? 0 : lo - (hi - lo)*0.15;
+  const nt = niceTop(Math.max(1, (hi - base0)*1.08), 4), y0 = Math.floor(base0/nt.step)*nt.step;
+  const y1 = y0 + Math.max(nt.step, Math.ceil((hi*1.02 - y0)/nt.step)*nt.step);
+  const x = i => daily ? L + iw*(i+0.5)/n : L + (n<=1 ? 0 : iw*i/(n-1)), y = v => T + ih*(1 - (v - y0)/(y1 - y0));
+  for(let k = 0, v = y0; v <= y1 + 1e-6; k++, v = y0 + k*nt.step){ el("line", {x1:L, x2:W-R, y1:y(v), y2:y(v), stroke:cssv("--hair")}, svg); const t = el("text", {x:L-6, y:y(v)+4, "text-anchor":"end", class:"tick"}, svg); t.textContent = STRIP.kind === "price" ? `$${+v.toFixed(0)}` : `${+v.toFixed(0)}`; }
+  const c = cssv(STRIP.kind === "price" ? "--chpe" : STRIP.kind === "carbon" ? "--gas" : "--hydro");
+  let d = "", pen = false; vals.forEach((v,i) => { if(v == null){ pen = false; return; } d += `${pen ? "L" : "M"}${x(i)},${y(v)} `; pen = true; });
+  el("path", {d: d.trim(), fill:"none", stroke:c, "stroke-width":2, "stroke-linejoin":"round"}, svg);
+  const u = el("text", {x:L+4, y:T+12, class:"tick"}, svg); u.textContent = unit;
+  const cross = el("line", {y1:T, y2:T+ih, stroke:cssv("--ink"), opacity:0}, svg), dot = el("circle", {r:4, fill:c, stroke:cssv("--surface"), "stroke-width":2, opacity:0}, svg);
+  STRIP.mark = i => { if(i == null || vals[i] == null){ cross.setAttribute("opacity",0); dot.setAttribute("opacity",0); return; }
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("opacity", .5); dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(vals[i])); dot.setAttribute("opacity", 1);
+    $("stripScrub").textContent = `${daily ? fmtD(pts[i].d, true) : `${hr(pts[i].h)}, ${fmtDs(pts[i].d)}`}: ${STRIP.kind === "price" ? "$" + vals[i].toFixed(2) + " per MWh" : STRIP.kind === "carbon" ? Math.round(vals[i]) + " g CO2 per kWh" : vals[i].toFixed(0) + "°F"}`; };
+  const avg = ok.reduce((a,b) => a+b, 0)/ok.length, mxi = vals.indexOf(hi);
+  $("stripScrub").textContent = `Average ${STRIP.kind === "price" ? "$" + avg.toFixed(2) + " per MWh" : STRIP.kind === "carbon" ? Math.round(avg) + " g CO2 per kWh" : avg.toFixed(0) + "°F"} · highest ${STRIP.kind === "price" ? "$" + hi.toFixed(0) : STRIP.kind === "carbon" ? Math.round(hi) : hi.toFixed(0) + "°F"} ${daily ? "on " + fmtDs(pts[mxi].d) : "at " + hr(pts[mxi].h)}`;
+  const hit = el("rect", {x:L, y:T, width:iw, height:ih, fill:"transparent"}, svg);
+  const at = ev => { const b = svg.getBoundingClientRect(); const vx = (ev.clientX-b.left)*W/b.width; return Math.max(0, Math.min(n-1, daily ? Math.floor((vx-L)/(iw/n)) : Math.round((vx-L)/iw*(n-1)))); };
+  hit.addEventListener("pointermove", ev => STRIP.mark(at(ev))); hit.addEventListener("pointerdown", ev => STRIP.mark(at(ev)));
+}
+
+/* ---------- notable days, found from the data ---------- */
+function notableDays(){
+  const out = [], D = DAYS;
+  const by = (f, best) => D.reduce((a, d) => (best(f(d), f(a)) ? d : a), D[0]);
+  const pk = by(d => d.peak_mw, (a,b) => a > b); out.push([`Highest demand: ${fmtDs(pk.d)} '${pk.d.slice(2,4)}`, IDX[pk.d], 1]);
+  const clean = d => { const t = d.t, sup = t.reduce((a,b) => a+b, 0) || 1; return (t[0]+t[1]+t[2]+t[4]+t[6])/sup; };
+  const cl = by(clean, (a,b) => a > b); out.push([`Cleanest day: ${fmtDs(cl.d)} '${cl.d.slice(2,4)} (${Math.round(100*clean(cl))}% carbon-free)`, IDX[cl.d], 1]);
+  const first = D.find(d => d.chpe_gwh > 0); if(first) out.push([`Québec cable first power: ${fmtDs(first.d)} '${first.d.slice(2,4)}`, IDX[first.d], 1]);
+  const full = D.find(d => d.chpe_full_hours === 24); if(full) out.push([`Cable's first full day: ${fmtDs(full.d)}`, IDX[full.d], 1]);
+  if(first){ let best = [0, 0], run = 0;
+    for(let i = IDX[first.d]; i < D.length; i++){ run = D[i].chpe_gwh < 0.5 ? run + 1 : 0; if(run > best[0]) best = [run, i]; }
+    if(best[0] >= 5) out.push([`Cable outage: ${best[0]} days from ${fmtDs(D[best[1]-best[0]+1].d)}`, best[1], best[0]]); }
+  const low = by(d => d.load_gwh, (a,b) => a < b); out.push([`Lowest demand: ${fmtDs(low.d)} '${low.d.slice(2,4)}`, IDX[low.d], 1]);
+  return out;
+}
+function renderNotable(){
+  const box = $("notable"); if(!box || box.childElementCount) return;
+  notableDays().forEach(([label, end, days]) => { const b = document.createElement("button"); b.className = "chip mini"; b.textContent = label;
+    b.onclick = () => { stopPlay(); setRange(end, days); window.scrollTo({top:0, behavior:"smooth"}); }; box.appendChild(b); });
+}
+
 (async () => {
-  const wantFc = location.hash.startsWith("#forecast");
+  const wantFc = location.hash.startsWith("#forecast"), wantMix = /^#\d{4}-/.test(location.hash);
   await load();
   bind();
-  const [hd, hn, hm] = location.hash.startsWith("#forecast") ? [] : decodeURIComponent(location.hash.slice(1)).split("/");
+  const [hd, hn, hm] = wantMix ? decodeURIComponent(location.hash.slice(1)).split("/") : [];
   if(hm === "share") state.mode = "share";
   setRange(IDX[hd] != null ? IDX[hd] : DAYS.length-1, +hn || 1);
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => openTab(b.dataset.tab));
   document.querySelectorAll("#fcArea button").forEach(b => b.onclick = () => { FC.area = b.dataset.a; renderFc(); });
   const stepPast = k => { const H = FC.data.history; let i = FC.past + k; while(H[i] && !H[i].actual) i += k; if(H[i]){ FC.past = i; renderPast(); renderTrack(); } };
   $("fcPrev").onclick = () => stepPast(-1); $("fcNext").onclick = () => stepPast(1);
-  if(wantFc) openTab("fc");
+  document.querySelectorAll("#stripKind button").forEach(b => b.onclick = () => { STRIP.kind = b.dataset.k; drawStrip(); });
+  const zs = $("stripZone"); Object.entries(ZONE_NAME).forEach(([k,v]) => { const o = document.createElement("option"); o.value = k; o.textContent = v; zs.appendChild(o); });
+  zs.value = STRIP.zone; zs.onchange = () => { STRIP.zone = zs.value; drawStrip(); };
+  openTab(wantFc ? "fc" : wantMix ? "mix" : "now");
+  setTimeout(() => DAYS.map(d => d.d.slice(0,7)).filter((m,i,a) => a.indexOf(m) === i).forEach(loadMonth), 1500);
 })();
 </script>
 </body>
