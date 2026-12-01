@@ -178,6 +178,12 @@
   .rk .tr{height:10px;border-radius:5px;background:var(--raise)} .rk .fl{height:10px;border-radius:5px}
   .rk b{text-align:right;font-variant-numeric:tabular-nums} .rk.sel span:first-child{font-weight:700}
   #nyMap .zone{cursor:pointer}
+  .bnet{display:flex;flex-direction:column;gap:2px;margin:6px 0 14px} .bnet b{font-family:var(--head);font-size:30px;font-weight:700;font-variant-numeric:tabular-nums} .bnet span{font-size:13px;color:var(--ink2)}
+  .bl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:center;padding:6px 0;font-size:13px}
+  .bl .bl-tr{grid-column:1 / -1}
+  .bl-n{color:var(--ink)} .bl b{text-align:right;font-variant-numeric:tabular-nums}
+  .bl-tr{position:relative;height:14px;border-radius:7px;background:var(--raise)} .bl-f{position:absolute;top:0;height:14px;border-radius:7px} .bl-mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1.5px;background:var(--axis)}
+  .bl-axis{display:flex;justify-content:space-between;padding:0;font-size:11.5px;color:var(--ink3)}
   .feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:8px}
   .fi{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:var(--ink);background:var(--raise);border:0;border-radius:12px;padding:14px 16px;cursor:pointer}
   .fi:hover{outline:1px solid var(--axis)}
@@ -1104,19 +1110,20 @@ function drawNowPrice(){
 }
 function renderNowLines(){
   const p = LIVE.data.series[LIVE.data.series.length-1], box = $("nowLines"); box.innerHTML = "";
-  const head = document.createElement("div"); head.className = "when"; head.textContent = "Power lines right now"; box.appendChild(head);
-  const sub = document.createElement("div"); sub.className = "whensub"; sub.textContent = "Which way power is flowing on each line at New York's border"; box.appendChild(sub);
-  const lines = [["Québec cable into NYC", p.chpe], ["Older Québec line at Massena", p.massena], ["New England", p.ne], ["PJM (Pennsylvania, New Jersey, Maryland grid)", p.pjm], ["Ontario", p.ontario]];
-  const row = (k, v, strong) => { const r = document.createElement("div"); r.className = "inp"; const a = document.createElement("span"); a.textContent = k; if(strong) a.style.fontWeight = 600;
-    const b = document.createElement("b"); const ar = Math.abs(v) < 5 ? "" : v > 0 ? "\u2192 into New York " : "\u2190 out of New York "; b.textContent = Math.abs(v) < 5 ? "about 0 MW" : `${ar}${n0(Math.abs(v))} MW`;
-    b.style.color = v > 0 ? cssv("--clean") : cssv("--ink2"); r.append(a, b); box.appendChild(r); };
-  lines.forEach(([k, v]) => row(k, v));
-  row("Net, all lines", lines.reduce((t, [, v]) => t + (v || 0), 0), true);
-  const hint = document.createElement("div"); hint.className = "hint";
-  hint.textContent = (p.massena < 0 && p.chpe > 0 ? "Québec heats with electricity, so on cold days the older Massena line often sends power north to Québec even while the new cable brings Québec hydropower into the city. " : "") +
-    "Rooftop solar is not in the live data; the grid operator estimates it the next day. The dashed line on the chart is the grid operator's demand forecast for today.";
-  box.appendChild(hint);
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; };
+  const lines = [["Québec cable", p.chpe], ["Québec (Massena line)", p.massena], ["New England", p.ne], ["PJM", p.pjm], ["Ontario", p.ontario]];
+  const net = lines.reduce((t, [, v]) => t + (v || 0), 0), mx = Math.max(500, ...lines.map(([, v]) => Math.abs(v || 0)));
+  box.appendChild(mk("div", "when", "Power at the border"));
+  const top = mk("div", "bnet"); const big = mk("b", null, `${n0(Math.abs(net))} MW`); big.style.color = net >= 0 ? cssv("--clean") : cssv("--gas");
+  top.append(big, mk("span", null, net >= 0 ? "flowing into New York, net" : "flowing out of New York, net")); box.appendChild(top);
+  const axis = mk("div", "bl-axis"); axis.append(mk("span", null, "\u2190 out of New York"), mk("span", null, "into New York \u2192")); box.appendChild(axis);
+  lines.forEach(([k, v]) => { v = v || 0; const r = mk("div", "bl"), tr = mk("span", "bl-tr"), f = mk("span", "bl-f");
+    const w = 50*Math.min(1, Math.abs(v)/mx); f.style.width = `${w}%`; f.style[v >= 0 ? "left" : "right"] = "50%"; f.style.background = v >= 0 ? cssv("--clean") : cssv("--gas");
+    tr.append(f, mk("span", "bl-mid")); const val = mk("b", null, Math.abs(v) < 5 ? "0" : n0(Math.abs(v))); val.style.color = v >= 0 ? cssv("--clean") : cssv("--gas");
+    r.title = `${k}: ${Math.abs(v) < 5 ? "no flow" : `${n0(Math.abs(v))} MW ${v > 0 ? "into" : "out of"} New York`}`; r.append(mk("span", "bl-n", k), val, tr); box.appendChild(r); });
+  box.appendChild(mk("div", "hint", "Megawatts, last 5 minutes. Dashed line on the chart: the grid operator's forecast."));
 }
+
 
 
 /* ---------- strip under the main chart: price, carbon, temperature ---------- */
