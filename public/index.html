@@ -243,7 +243,7 @@
   </section>
   <section class="card score-card" id="todayScore" hidden>
     <div class="sb">
-      <div class="sb-t"><span class="sb-k">Today's forecast race</span><span class="sb-s" id="tsSub"></span></div>
+      <div class="sb-t"><span class="sb-k">Forecast race today</span><span class="sb-s" id="tsSub"></span></div>
       <div class="sb-v"><span class="sb-n" id="sbOurs"></span><span class="sb-l">Our forecast</span></div>
       <span class="sb-vs">vs</span>
       <div class="sb-v"><span class="sb-n sb-op" id="sbOp"></span><span class="sb-l">Grid operator</span></div>
@@ -251,9 +251,9 @@
   </section>
   <div>
     <section class="card">
-      <div class="chart-head"><span class="chart-title">Today so far</span><span class="chart-sub">where the power is coming from, every 5 minutes</span></div>
+      <div class="chart-head"><span class="chart-title">Today so far</span></div>
       <div class="legend" id="nowLegend"></div>
-      <div class="scrub" id="nowScrub">Tap or drag across the chart to read any moment</div>
+      <div class="scrub" id="nowScrub"></div>
       <svg id="nowChart" class="fcsvg" role="img" aria-label="Today's power mix so far"></svg>
     </section>
   </div>
@@ -262,9 +262,9 @@
   <div class="tiles" id="nowTiles"></div>
     <section class="card" id="nowLines"></section>
   <section class="card">
-    <div class="chart-head"><span class="chart-title">Price today</span><span class="chart-sub">dollars per megawatt-hour in the real-time market, every 5 minutes</span></div>
+    <div class="chart-head"><span class="chart-title">Price today</span><span class="chart-sub">$ per MWh</span></div>
     <div class="legend2" id="nowPriceLegend"></div>
-    <div class="scrub" id="nowPriceScrub">Tap or drag across the chart to read any moment</div>
+    <div class="scrub" id="nowPriceScrub"></div>
     <svg id="nowPrice" class="fcsvg" role="img" aria-label="Today's electricity price by zone"></svg>
   </section>
   </details>
@@ -322,12 +322,12 @@
 
 
   <section class="card ov-card">
-    <div class="chart-head"><span class="chart-title">What's unusual</span><span class="chart-sub">found automatically in the data. Tap one to open that day.</span></div>
+    <div class="chart-head"><span class="chart-title">What's unusual</span></div>
     <div id="feed" class="feed"></div>
   </section>
 
   <section class="card ov-card" id="yoyCard">
-    <div class="chart-head"><span class="chart-title" id="yoyTitle">Is New York getting cleaner?</span><span class="chart-sub">share of power from carbon-free sources each month. Tap a month to open it.</span></div>
+    <div class="chart-head"><span class="chart-title" id="yoyTitle">Is New York getting cleaner?</span><span class="chart-sub">carbon-free share by month</span></div>
     <div class="hero-stats" id="yoyStats" style="margin:8px 0 6px"></div>
     <div class="legend2" id="yoyLegend"></div>
     <div class="scrub" id="yoyScrub"></div>
@@ -348,7 +348,7 @@
   <section class="card ov-card">
     <div class="chart-head">
       <span class="chart-title">Two years at a glance</span>
-      <span class="chart-sub">Daily energy by source. Drag the window to move it, drag its edges to resize, or tap a day.</span>
+      <span class="chart-sub">drag to pick dates</span>
       <span class="spacer"></span>
       <button class="btn" id="tableBtn" aria-expanded="false">Show table</button>
     </div>
@@ -387,7 +387,7 @@
     <section class="card">
       <div class="chart-head"><span class="chart-title">Tomorrow, hour by hour</span><span class="chart-sub">gigawatts drawn from the grid</span></div>
       <div class="legend2"><span><i class="ln ours"></i>Our forecast</span><span><i class="ln op"></i>Grid operator's forecast</span></div>
-      <div class="scrub" id="fcScrub">Tap or drag across the chart to read any hour</div>
+      <div class="scrub" id="fcScrub"></div>
       <svg id="fcChart" class="fcsvg" role="img" aria-label="Tomorrow's hourly demand forecast"></svg>
     </section>
     <aside class="card">
@@ -402,14 +402,14 @@
       <div class="chart-head"><span class="chart-title">How did we do?</span><span class="chart-sub" id="fcPastSub"></span><span class="spacer"></span>
         <button class="btn" id="fcPrev" aria-label="Earlier day">&#8592;</button><button class="btn" id="fcNext" aria-label="Later day">&#8594;</button></div>
       <div class="legend2"><span><i class="ln act"></i>What actually happened</span><span><i class="ln ours"></i>Our forecast</span><span><i class="ln op"></i>Grid operator</span></div>
-      <div class="scrub" id="fcPastScrub">Tap or drag across the chart to read any hour</div>
+      <div class="scrub" id="fcPastScrub"></div>
       <svg id="fcPast" class="fcsvg" role="img" aria-label="Forecast versus actual for a past day"></svg>
     </section>
     <aside class="card" id="fcPastCard"></aside>
   </div>
 
   <section class="card" style="margin-top:12px">
-    <div class="chart-head"><span class="chart-title">Track record</span><span class="chart-sub">average error each day, lower is better. Tap a day to see it above.</span></div>
+    <div class="chart-head"><span class="chart-title">Track record</span><span class="chart-sub">daily miss, lower is better</span></div>
     <div class="legend2"><span><i class="sq ours"></i>Our forecast</span><span><i class="dot op"></i>Grid operator</span><span><i class="sq bt"></i>Test run on past data (before going live)</span></div>
     <div class="tiles" id="fcTiles" style="margin:10px 0"></div>
     <svg id="fcTrack" class="fcsvg" role="img" aria-label="Daily forecast error over time"></svg>
@@ -645,7 +645,7 @@ function drawMain(){
   };
   svg.onblur = () => { if(!daily) clear(); };
   $("mainSub").textContent = share ? (daily ? "share of each day's supply" : "share of supply each hour")
-    : daily ? "energy each day, gigawatt-hours" : "each hour. Clean sources at the bottom, gas on top; the black line is total demand";
+    : daily ? "gigawatt-hours per day" : "black line: total demand";
 }
 
 /* ---------- readout ---------- */
@@ -657,7 +657,7 @@ function renderScrub(){
   const tot = SRC.reduce((a,s) => a + sum(s.k), 0) || 1, clean = SRC.filter(s => s.clean).reduce((a,s) => a + sum(s.k), 0);
   const top = [...SRC].sort((a,b) => sum(b.k) - sum(a.k))[0];
   let parts;
-  if(state.hover == null) parts = [[MAIN.daily ? "Tap or drag across the bars to read any day" : "Tap or drag across the chart to read any hour"]];
+  if(state.hover == null) parts = [[""]];
   else {
     const p = pick[0];
     const when = MAIN.daily ? fmtD(p.d, true) : `${hr(p.h)}${state.days>1 ? ", "+fmtDs(p.d) : ""}`;
@@ -707,7 +707,7 @@ function renderReadout(){
     ob.onclick = () => { setRange(di, 1); window.scrollTo({top:0, behavior:"smooth"}); }; box.appendChild(ob);
   }
   const hint = document.createElement("div"); hint.className = "hint";
-  hint.textContent = "Total supplied is a bit higher than what was drawn from the grid because rooftop solar is used right where it is made, plus small losses on the wires.";
+  hint.textContent = ""; hint.hidden = true;
   box.appendChild(hint);
 }
 
@@ -729,7 +729,7 @@ function renderTiles(){
   const ranked = [...SRC].sort((x,y) => sum(y.k) - sum(x.k)), cleanTop = ranked.filter(x => x.clean).slice(0,2).map(x => x.name.toLowerCase().replace("québec","Québec"));
   let ptxt = `${cleanTop.length ? cleanTop[0][0].toUpperCase() + cleanTop[0].slice(1) + (cleanTop[1] ? ` and ${cleanTop[1]}` : "") + " led the clean side." : ""} Gas supplied ${Math.round(100*gas/supply)}%.`;
   if(chpe) ptxt += full === rows.length ? " The Québec cable ran flat out the whole time." : ` The Québec cable covered ${Math.round(100*chpe/sum("nyc"))}% of what New York City used.`;
-  $("heroP").textContent = ptxt.trim();
+  $("heroP").textContent = ""; $("heroP").hidden = true;
   const lead = ranked[0]; if(lead) $("mainTitle").textContent = `${lead.name} supplied the most power, ${Math.round(100*sum(lead.k)/supply)}%`;
   stat("Peak demand", `${(p.load/1000).toFixed(1)} GW`, `${hr(p.h)}${state.days>1 ? ", "+fmtDs(p.d) : ""}`);
   stat("Québec cable", gwh(chpe), chpe ? `full 1,250 MW for ${full} of ${rows.length} hours` : "no deliveries in this range");
@@ -1079,11 +1079,11 @@ function renderNow(){
   const p = S[S.length-1], sup = liveSupply(p) || 1;
   const clean = ["nuclear","hydro","wind","chpe"].reduce((a,k) => a + p[k], 0);
   const top = [...LIVE_SRC].sort((a,b) => p[b.k] - p[a.k])[0];
-  const dd = dobj(D.date); $("nowKicker").textContent = `${DOWL[dd.getUTCDay()]}, ${MONL[dd.getUTCMonth()]} ${dd.getUTCDate()}, ${dd.getUTCFullYear()} · updated ${clock(D.asof)} · refreshes every 5 minutes`;
+  const dd = dobj(D.date); $("nowKicker").textContent = `${DOW[dd.getUTCDay()]}, ${MON[dd.getUTCMonth()]} ${dd.getUTCDate()} · ${clock(D.asof)}`;
   const h = Math.floor(D.asof/60), op = D.operator.state[h];
   const head = $("nowHead"); head.textContent = "Right now New York is ";
   const b1 = document.createElement("b"); b1.textContent = `${Math.round(100*clean/sup)}% carbon-free`; head.append(b1, ".");
-  $("nowSub").textContent = `It is using ${gwv(p.load)} GW. ${top.name} is the biggest source, at ${Math.round(100*p[top.k]/sup)}%.` + (op ? ` Demand is ${Math.abs(Math.round(100*(p.load-op)/op))}% ${p.load >= op ? "above" : "below"} the grid operator's forecast for this hour.` : "");
+  $("nowSub").textContent = `Using ${gwv(p.load)} GW · ${top.name} ${Math.round(100*p[top.k]/sup)}%`;
   const tiles = $("nowTiles"); tiles.innerHTML = "";
   const nycP = p.price["N.Y.C."], nycC = p.co2["N.Y.C."];
   tiles.append(
@@ -1094,9 +1094,9 @@ function renderNow(){
   );
   const lg = $("nowLegend"); lg.innerHTML = "";
   LIVE_SRC.forEach(s => { const sp = document.createElement("span"); const i = document.createElement("i"); i.style.background = COL[s.k]; sp.append(i, document.createTextNode(s.name)); lg.appendChild(sp); });
-  const fsp = document.createElement("span"); const fi = document.createElement("i"); fi.style.cssText = `background:none;border-top:2px dashed ${cssv("--ink3")};height:0;width:16px;border-radius:0`; fsp.append(fi, document.createTextNode("Grid operator's demand forecast")); lg.appendChild(fsp);
+  const fsp = document.createElement("span"); const fi = document.createElement("i"); fi.style.cssText = `background:none;border-top:2px dashed ${cssv("--ink3")};height:0;width:16px;border-radius:0`; fsp.append(fi, document.createTextNode("Grid operator's forecast")); lg.appendChild(fsp);
   drawNowChart(); drawNowPrice(); renderNowLines();
-  todayForecast().then(t => { if(!t) return; if(!lg.querySelector(".ours-lg")){ const os = document.createElement("span"); os.className = "ours-lg"; const oi = document.createElement("i"); oi.style.cssText = `background:none;border-top:2px solid ${cssv("--clean")};height:0;width:16px;border-radius:0`; os.append(oi, document.createTextNode("Our forecast (made yesterday)")); lg.appendChild(os); } drawNowChart(); renderTodayScore(); });
+  todayForecast().then(t => { if(!t) return; if(!lg.querySelector(".ours-lg")){ const os = document.createElement("span"); os.className = "ours-lg"; const oi = document.createElement("i"); oi.style.cssText = `background:none;border-top:2px solid ${cssv("--clean")};height:0;width:16px;border-radius:0`; os.append(oi, document.createTextNode("Our forecast")); lg.appendChild(os); } drawNowChart(); renderTodayScore(); });
 }
 function timeAxis(svg, W, H, L, R, T, B, small){
   const iw = W-L-R, x = m => L + iw*m/1440;
@@ -1194,7 +1194,7 @@ function renderTodayScore(){
   const ours = err("load", "load", TF.model), op = err("load", "load", opF);
   let won = 0, n = 0; done.forEach(h => { const a = avg(h, "load"), m = TF.model.load[h], o = opF.load && opF.load[h]; if(m == null || o == null) return; n++; if(Math.abs(m-a) <= Math.abs(o-a)) won++; });
   $("sbOurs").textContent = `${ours.toFixed(1)}%`; $("sbOp").textContent = op != null ? `${op.toFixed(1)}%` : "n/a";
-  $("tsSub").textContent = `Average miss per hour so far (lower wins).${n ? ` Ours was closer in ${won} of ${n} hours.` : ""}`;
+  $("tsSub").textContent = n ? `Average miss, lower wins · ours closer ${won} of ${n} hours` : "Average miss, lower wins";
 }
 function renderNowLines(){
   const p = LIVE.data.series[LIVE.data.series.length-1], box = $("nowLines"); box.innerHTML = "";
@@ -1265,7 +1265,7 @@ async function drawStrip(){
   const lg = $("stripLegend"); lg.hidden = !(STRIP.kind === "carbon" && hasM);
   if(!lg.hidden) lg.innerHTML = '<span><i class="ln ms"></i>Measured plants (EPA) + estimated imports</span><span><i class="ln es"></i>Estimate from the power mix</span>';
   const unit = STRIP.kind === "price" ? "$/MWh" : STRIP.kind === "carbon" ? "g CO2/kWh" : "°F";
-  $("stripSub").textContent = STRIP.kind === "price" ? `${ZONE_NAME[STRIP.zone]}, ${daily ? "daily average" : "each hour"}, real-time market` :
+  $("stripSub").textContent = STRIP.kind === "price" ? "" :
     STRIP.kind === "carbon" ? (hasM ? `per kWh supplied, ${daily ? "daily" : "each hour"}${meas.some(v => v == null) ? `; EPA measurements run through ${fmtDs(EPA.idx.through)} so far` : ""}` :
       `estimated from the power mix, ${daily ? "daily" : "each hour"}. EPA's measured numbers arrive 2 to 3 months later${EPA.idx ? ` (now through ${fmtD(EPA.idx.through)})` : ""}`) : `statewide average, ${daily ? "daily average" : "each hour"}`;
   if(STRIP.kind === "carbon" && !hasM && EPA.idx && IDX[EPA.idx.through] != null){
@@ -1460,7 +1460,7 @@ function drawYoy(){
   const at = ev => { const b = svg.getBoundingClientRect(); return Math.max(0, Math.min(11, Math.round(((ev.clientX-b.left)*W/b.width - L)/iw*11))); };
   hit.addEventListener("pointermove", ev => { const i = at(ev), sc = $("yoyScrub"); sc.textContent = MON[i]; ys.forEach(yr => { const v = years[yr][i]; if(!v) return; sc.appendChild(document.createTextNode(`  ·  ${yr} `)); const b = document.createElement("b"); b.textContent = `${Math.round(v.pct)}%`; sc.appendChild(b); }); });
   hit.addEventListener("click", ev => { const i = at(ev); const yr = [...ys].reverse().find(q => years[q][i]); if(!yr) return; const v = years[yr][i]; stopPlay(); setRange(v.last, Math.min(30, v.days)); window.scrollTo({top:0, behavior:"smooth"}); });
-  if(!$("yoyScrub").textContent) $("yoyScrub").textContent = "Point at a month to compare the years";
+
 }
 
 /* ---------- what's unusual: records and events found in the data ---------- */
@@ -1496,7 +1496,7 @@ function renderFeed(force){
     const tg = document.createElement("span"); tg.className = "tg"; tg.textContent = o.tag; tg.style.background = `color-mix(in srgb, ${cssv(o.c)} 22%, transparent)`; tg.style.color = cssv("--ink");
     const dt = document.createElement("span"); dt.className = "dt"; dt.textContent = o.days > 1 ? `Through ${fmtD(DAYS[o.i].d)}` : fmtD(DAYS[o.i].d, true);
     const hd = document.createElement("span"); hd.className = "hd"; hd.textContent = o.hd; const bd = document.createElement("span"); bd.className = "bd"; bd.textContent = o.bd;
-    b.append(tg, dt, hd, bd); b.onclick = () => { stopPlay(); setRange(o.i, o.days); window.scrollTo({top:0, behavior:"smooth"}); }; box.appendChild(b); });
+    b.title = o.bd; b.append(tg, dt, hd); b.onclick = () => { stopPlay(); setRange(o.i, o.days); window.scrollTo({top:0, behavior:"smooth"}); }; box.appendChild(b); });
   findPriceSpike();
 }
 
