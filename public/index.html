@@ -178,6 +178,11 @@
   .rk .tr{height:10px;border-radius:5px;background:var(--raise)} .rk .fl{height:10px;border-radius:5px}
   .rk b{text-align:right;font-variant-numeric:tabular-nums} .rk.sel span:first-child{font-weight:700}
   #nyMap .zone{cursor:pointer}
+  .feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:8px}
+  .fi{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:var(--ink);background:var(--raise);border:0;border-radius:12px;padding:14px 16px;cursor:pointer}
+  .fi:hover{outline:1px solid var(--axis)}
+  .fi .tg{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px}
+  .fi .dt{font-size:12.5px;color:var(--ink3)} .fi .hd{font-size:15.5px;font-weight:600;line-height:1.35} .fi .bd{font-size:13.5px;color:var(--ink2);line-height:1.5}
   @media(max-width:640px){ .logo span{display:none} .topbar{padding:10px 12px;margin:0 -12px 14px} header .tabs button{padding:7px 10px;font-size:13px} .themebtn{width:36px;height:36px} .hero{padding:20px} .hs b{font-size:22px} }
   @media(max-width:900px){
     .board{grid-template-columns:1fr}
@@ -286,13 +291,25 @@
   </section>
 
   <section class="card ov-card">
+    <div class="chart-head"><span class="chart-title">What's unusual</span><span class="chart-sub">found automatically in the data. Tap one to open that day.</span></div>
+    <div id="feed" class="feed"></div>
+  </section>
+
+  <section class="card ov-card" id="yoyCard">
+    <div class="chart-head"><span class="chart-title">Is New York getting cleaner?</span><span class="chart-sub">share of power from carbon-free sources each month. Tap a month to open it.</span></div>
+    <div class="hero-stats" id="yoyStats" style="margin:8px 0 6px"></div>
+    <div class="legend2" id="yoyLegend"></div>
+    <div class="scrub" id="yoyScrub"></div>
+    <svg id="yoy" class="fcsvg" role="img" aria-label="Carbon-free share by month, one line per year"></svg>
+  </section>
+
+  <section class="card ov-card">
     <div class="chart-head">
       <span class="chart-title">Two years at a glance</span>
       <span class="chart-sub">Daily energy by source. Drag the window to move it, drag its edges to resize, or tap a day.</span>
       <span class="spacer"></span>
       <button class="btn" id="tableBtn" aria-expanded="false">Show table</button>
     </div>
-    <div class="chips" id="notable" aria-label="Notable days"></div>
     <svg id="ov" role="img" aria-label="Two-year daily energy by source with a selection window"></svg>
     <div class="tablewrap" id="tablewrap"></div>
   </section>
@@ -789,7 +806,7 @@ async function render(fast){
   const miss = monthsIn().filter(m => !LOADED[m]);
   if(miss.length){ await Promise.all(miss.map(loadMonth)); if(id !== RENDER_ID) return; }
   state.hover = null;
-  renderControls(); renderChips(); drawMain(); renderReadout(); renderTiles(); drawOverview(); renderNotable(); drawStrip(); drawZoneMap(); renderEpaCard(); drawEpaChart();
+  renderControls(); renderChips(); drawMain(); renderReadout(); renderTiles(); drawOverview(); renderNotable(); drawStrip(); drawZoneMap(); drawYoy(); renderEpaCard().then(() => renderFeed(FEED.epa !== !!EPA.summary && (FEED.epa = !!EPA.summary))); drawEpaChart();
   if(!fast) renderTable();
 }
 function stopPlay(){ if(state.playing){ clearInterval(state.playing); state.playing = null; $("play").setAttribute("aria-pressed","false"); $("play").innerHTML = "&#9654; Play"; } }
@@ -1288,6 +1305,89 @@ async function drawZoneMap(){
     const nm = document.createElement("span"); nm.textContent = ZONE_SHORT[z]; const tr = document.createElement("span"); tr.className = "tr"; const fl = document.createElement("span"); fl.className = "fl"; fl.style.display = "block";
     fl.style.width = `${Math.max(4, 100*avg[z]/hi)}%`; fl.style.background = col(z); tr.appendChild(fl); const v = document.createElement("b"); v.textContent = fmtP(avg[z]);
     b.append(nm, tr, v); b.onclick = () => pick(z); rk.appendChild(b); });
+}
+
+
+/* ---------- is New York getting cleaner: carbon-free share by month, one line per year ---------- */
+const CLEAN_KEYS = ["nuclear","hydro","wind","solar","chpe"];
+function monthlyClean(){
+  const m = {};
+  DAYS.forEach((d,i) => { const k = d.d.slice(0,7), t = DAILY[i]; const a = m[k] || (m[k] = {clean:0, sup:0, days:0, last:i});
+    const sup = Object.values(t).reduce((x,y) => x + Math.max(0,y), 0); a.sup += sup; a.clean += CLEAN_KEYS.reduce((x,k2) => x + Math.max(0, t[k2] || 0), 0); a.days++; a.last = i; });
+  return m;
+}
+function drawYoy(){
+  const svg = $("yoy"); if(!svg || !DAYS.length) return; svg.innerHTML = "";
+  const M = monthlyClean(), years = {};
+  Object.entries(M).forEach(([k,v]) => { if(v.days < 7) return; const y = k.slice(0,4); (years[y] = years[y] || {})[+k.slice(5)-1] = {pct:100*v.clean/v.sup, last:v.last, days:v.days, k}; });
+  const ys = Object.keys(years).filter(y => Object.keys(years[y]).length >= 3).sort();
+  if(!ys.length) return;
+  const W = Math.max(300, svg.parentNode.clientWidth - 28), small = W < 560, H = small ? 220 : 280;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const L = small?34:46, R = small?44:56, T = 14, B = 26, iw = W-L-R, ih = H-T-B;
+  const all = ys.flatMap(y => Object.values(years[y]).map(v => v.pct));
+  const lo = Math.floor((Math.min(...all)-3)/5)*5, hi = Math.ceil((Math.max(...all)+3)/5)*5;
+  const x = i => L + iw*i/11, y = v => T + ih*(1 - (v-lo)/(hi-lo));
+  for(let v = lo; v <= hi; v += 5){ if((v - lo) % (hi-lo > 30 ? 10 : 5)) continue; el("line", {x1:L, x2:W-R, y1:y(v), y2:y(v), stroke:cssv("--hair")}, svg); const t = el("text", {x:L-6, y:y(v)+4, "text-anchor":"end", class:"tick"}, svg); t.textContent = `${v}%`; }
+  MON.forEach((m,i) => { if(small && i % 2) return; const t = el("text", {x:x(i), y:H-8, "text-anchor":"middle", class:"tick"}, svg); t.textContent = m; });
+  const latest = ys[ys.length-1], colOf = yr => yr === latest ? cssv("--clean") : ys.length > 2 && yr === ys[ys.length-2] ? cssv("--ink3") : cssv("--axis");
+  const lg = $("yoyLegend"); lg.innerHTML = "";
+  ys.forEach(yr => { const pts = Object.entries(years[yr]).map(([i,v]) => [+i, v.pct]).sort((a,b) => a[0]-b[0]);
+    const xs = pts.map(p => x(p[0])), yv = pts.map(p => y(p[1]));
+    el("path", {d:smoothPath(xs, yv), fill:"none", stroke:colOf(yr), "stroke-width": yr === latest ? 3 : 2.2, "stroke-linecap":"round"}, svg);
+    pts.forEach((p,k) => el("circle", {cx:xs[k], cy:yv[k], r:3.5, fill:colOf(yr), stroke:cssv("--surface"), "stroke-width":1.5}, svg));
+    const lt = el("text", {x:xs[xs.length-1]+8, y:yv[yv.length-1]+4, "font-size":13, "font-weight":700, fill:colOf(yr)}, svg); lt.textContent = yr;
+    const sp = document.createElement("span"), i = document.createElement("i"); i.className = "ln"; i.style.borderColor = colOf(yr); sp.append(i, yr); lg.appendChild(sp); });
+  // this year so far against the same months a year earlier
+  const st = $("yoyStats"); st.innerHTML = "";
+  const prev = String(+latest - 1), same = Object.keys(years[latest]).filter(i => years[prev] && years[prev][i]);
+  const avgOf = (yr, idx) => { let c = 0, s2 = 0; idx.forEach(i => { const v = M[years[yr][i].k]; c += v.clean; s2 += v.sup; }); return s2 ? 100*c/s2 : null; };
+  const add = (k, v, sub, colr) => { const d = document.createElement("div"); d.className = "hs"; const a = document.createElement("span"); a.textContent = k; const b = document.createElement("b"); b.textContent = v; if(colr) b.style.color = colr; const c = document.createElement("small"); c.textContent = sub; d.append(a,b,c); st.appendChild(d); };
+  if(same.length){ const a = avgOf(latest, same), b = avgOf(prev, same), mlab = `${MON[Math.min(...same.map(Number))]} to ${MON[Math.max(...same.map(Number))]}`;
+    add(`${latest} so far`, `${Math.round(a)}%`, mlab, cssv("--clean")); add(`Same months of ${prev}`, `${Math.round(b)}%`, mlab);
+    add("Change", `${a >= b ? "+" : "-"}${Math.abs(a-b).toFixed(1)} points`, a >= b ? "cleaner than a year earlier" : "less clean than a year earlier"); }
+  const hit = el("rect", {x:L, y:T, width:iw, height:ih, fill:"transparent", style:"cursor:pointer"}, svg);
+  const at = ev => { const b = svg.getBoundingClientRect(); return Math.max(0, Math.min(11, Math.round(((ev.clientX-b.left)*W/b.width - L)/iw*11))); };
+  hit.addEventListener("pointermove", ev => { const i = at(ev), sc = $("yoyScrub"); sc.textContent = MON[i]; ys.forEach(yr => { const v = years[yr][i]; if(!v) return; sc.appendChild(document.createTextNode(`  ·  ${yr} `)); const b = document.createElement("b"); b.textContent = `${Math.round(v.pct)}%`; sc.appendChild(b); }); });
+  hit.addEventListener("click", ev => { const i = at(ev); const yr = [...ys].reverse().find(q => years[q][i]); if(!yr) return; const v = years[yr][i]; stopPlay(); setRange(v.last, Math.min(30, v.days)); window.scrollTo({top:0, behavior:"smooth"}); });
+  if(!$("yoyScrub").textContent) $("yoyScrub").textContent = "Point at a month to compare the years";
+}
+
+/* ---------- what's unusual: records and events found in the data ---------- */
+const FEED = {done:false, prices:false};
+function feedItems(){
+  const out = [], D = DAYS; if(!D.length) return out;
+  const cleanOf = i => { const t = DAILY[i], sup = Object.values(t).reduce((a,b) => a + Math.max(0,b), 0) || 1; return CLEAN_KEYS.reduce((a,k) => a + Math.max(0, t[k]||0), 0)/sup; };
+  let pk = 0, cl = 0, di = 0, lo = 0; D.forEach((d,i) => { if(d.peak_mw > D[pk].peak_mw) pk = i; if(cleanOf(i) > cleanOf(cl)) cl = i; if(cleanOf(i) < cleanOf(di)) di = i; if(d.load_gwh < D[lo].load_gwh) lo = i; });
+  out.push({i:pk, days:1, tag:"Demand record", c:"--gas", hd:`Demand peaked at ${(D[pk].peak_mw/1000).toFixed(1)} GW`, bd:`The highest hour in these two years, at ${hr(D[pk].peak_h)}. New York's all-time record is 33.9 GW, set in July 2013.`});
+  out.push({i:cl, days:1, tag:"Cleanest day", c:"--wind", hd:`${Math.round(100*cleanOf(cl))}% of power was carbon-free`, bd:"The cleanest full day in these two years: nuclear, hydro, wind, solar and the Québec cable did most of the work."});
+  out.push({i:di, days:1, tag:"Dirtiest day", c:"--imports", hd:`Only ${Math.round(100*cleanOf(di))}% carbon-free`, bd:"The day gas and other fossil sources carried the most of New York's power in these two years."});
+  out.push({i:lo, days:1, tag:"Quietest day", c:"--hydro", hd:`Demand fell to ${n0(D[lo].load_gwh)} GWh for the day`, bd:"The least power New York drew from the grid on any day in these two years."});
+  const first = D.findIndex(d => d.chpe_gwh > 0); if(first >= 0) out.push({i:first, days:1, tag:"Québec cable", c:"--chpe", hd:"First power arrived on the Québec cable", bd:"The Champlain Hudson Power Express line began delivering hydropower from Québec straight into New York City."});
+  const full = D.findIndex(d => d.chpe_full_hours === 24); if(full >= 0) out.push({i:full, days:1, tag:"Québec cable", c:"--chpe", hd:"The Québec cable ran full all day for the first time", bd:"1,250 MW for all 24 hours."});
+  const last = D.length-1; if(D[last].chpe_full_hours === 24 && last !== full) out.push({i:last, days:1, tag:"Québec cable", c:"--chpe", hd:"The Québec cable ran full all day", bd:`1,250 MW for 24 of 24 hours, about ${Math.round(100*D[last].chpe_gwh/(D[last].nyc_gwh||1))}% of what New York City used.`});
+  if(FEED.spike) out.push(FEED.spike);
+  if(EPA.summary){ const {all, worst} = EPA.summary; out.push({i:IDX[EPA.idx.through] ?? last, days:30, tag:"Carbon check", c:"--clean", hd:`Our carbon estimate ran ${Math.abs(Math.round(100*all))}% ${all < 0 ? "low" : "high"}`, bd:`Measured power plant data from the EPA (Environmental Protection Agency) showed the biggest gap in ${mLabel(worst.m)}, ${Math.abs(Math.round(100*worst.diff))}% ${worst.diff < 0 ? "low" : "high"}.`}); }
+  return out.filter(o => o.i != null && o.i >= 0).sort((a,b) => b.i - a.i);
+}
+async function findPriceSpike(){
+  if(FEED.prices) return; FEED.prices = true;
+  const months = [...new Set(DAYS.map(d => d.d.slice(0,7)))]; await Promise.all(months.map(loadExtra));
+  const zi = (EXTRA.zones || []).indexOf("N.Y.C."); if(zi < 0) return;
+  let best = null, sum = 0, n = 0;
+  DAYS.forEach((d,i) => { const e = EXTRA[d.d]; if(!e || !e.price) return; e.price.forEach((row,h) => { const v = row && row[zi]; if(v == null) return; sum += v; n++; if(!best || v > best.v) best = {v, i, h}; }); });
+  if(!best) return; const avg = sum/n;
+  FEED.spike = {i:best.i, days:1, tag:"Price spike", c:"--gas", hd:`City power hit $${n0(best.v)} per MWh at ${hr(best.h)}`, bd:`The priciest hour in New York City in these two years${best.v/avg >= 2 ? `, about ${Math.round(best.v/avg)} times the average hour ($${avg.toFixed(0)})` : ""}.`};
+  renderFeed(true);
+}
+function renderFeed(force){
+  const box = $("feed"); if(!box || (FEED.done && !force)) return; FEED.done = true; box.innerHTML = "";
+  feedItems().slice(0, 9).forEach(o => { const b = document.createElement("button"); b.type = "button"; b.className = "fi";
+    const tg = document.createElement("span"); tg.className = "tg"; tg.textContent = o.tag; tg.style.background = `color-mix(in srgb, ${cssv(o.c)} 22%, transparent)`; tg.style.color = cssv("--ink");
+    const dt = document.createElement("span"); dt.className = "dt"; dt.textContent = o.days > 1 ? `Through ${fmtD(DAYS[o.i].d)}` : fmtD(DAYS[o.i].d, true);
+    const hd = document.createElement("span"); hd.className = "hd"; hd.textContent = o.hd; const bd = document.createElement("span"); bd.className = "bd"; bd.textContent = o.bd;
+    b.append(tg, dt, hd, bd); b.onclick = () => { stopPlay(); setRange(o.i, o.days); window.scrollTo({top:0, behavior:"smooth"}); }; box.appendChild(b); });
+  findPriceSpike();
 }
 
 /* ---------- notable days, found from the data ---------- */
