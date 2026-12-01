@@ -15,12 +15,14 @@
     --nuclear:#663399; --hydro:#3366bb; --chpe:#0099cc; --wind:#22bbaa; --solar:#e8c800;
     --other:#a3a9b3; --imports:#cc6666; --gas:#ee9944;
     --clean:#0f766e; --accent:#0f5a55; --focus:#0f766e;
+    --pz-nyc:#111827; --pz-li:#e8590c; --pz-cap:#2563eb; --pz-west:#b8960b;
     --shadow:0 1px 2px rgba(17,24,39,.05),0 1px 1px rgba(17,24,39,.03);
     --head:"Space Grotesk",Inter,system-ui,sans-serif;
   }
   [data-theme="dark"]{
     color-scheme: dark;
     --page:#0b0e14; --surface:#12161f; --raise:#1a2030; --hair:#262d3d; --axis:#3a4256;
+    --pz-nyc:#f3f4f6; --pz-li:#ff8a3d; --pz-cap:#6ea8ff; --pz-west:#e3c34a;
     --ink:#eef1f7; --ink2:#a3abbd; --ink3:#7a8296; --clean:#3fd0bd; --accent:#3fd0bd; --focus:#3fd0bd; --shadow:none;
   }
   *{box-sizing:border-box}
@@ -1013,7 +1015,8 @@ function renderDrivers(){
 const LIVE = {data:null, timer:null, hover:null};
 const LIVE_SRC = SRC.filter(s => s.k !== "solar");
 const ZONE_NAME = {"N.Y.C.":"New York City", "LONGIL":"Long Island", "CAPITL":"Capital (Albany)", "WEST":"West (Buffalo)", "HUD VL":"Hudson Valley", "CENTRL":"Central", "GENESE":"Genesee (Rochester)", "NORTH":"North", "MHK VL":"Mohawk Valley", "MILLWD":"Millwood", "DUNWOD":"Dunwoodie"};
-const PRICE_ZONES = [["N.Y.C.","--chpe"], ["LONGIL","--hydro"], ["CAPITL","--wind"], ["WEST","--solar"]];
+const PRICE_ZONES = [["N.Y.C.","--pz-nyc"], ["LONGIL","--pz-li"], ["CAPITL","--pz-cap"], ["WEST","--pz-west"]];
+const PZ_SHORT = {"N.Y.C.":"NYC", "LONGIL":"Long Island", "CAPITL":"Albany", "WEST":"Buffalo"};
 const clock = m => { const h = Math.floor(m/60), mm = String(m%60).padStart(2,"0"); return `${h%12===0?12:h%12}:${mm} ${h<12?"AM":"PM"}`; };
 async function loadNow(){
   try {
@@ -1049,7 +1052,7 @@ function renderNow(){
 }
 function timeAxis(svg, W, H, L, R, T, B, small){
   const iw = W-L-R, x = m => L + iw*m/1440;
-  [0, 360, 720, 1080, 1440].forEach(m => { const t = el("text", {x:x(m), y:H-8, "text-anchor": m===0?"start":m===1440?"end":"middle", class:"tick"}, svg); t.textContent = m===720?"Noon":m===1440?"Midnight":clock(m).replace(":00",""); });
+  (small && R > 40 ? [0, 720, 1440] : [0, 360, 720, 1080, 1440]).forEach(m => { const t = el("text", {x:x(m), y:H-8, "text-anchor": m===0?"start":m===1440?"end":"middle", class:"tick"}, svg); t.textContent = m===720?"Noon":m===1440?"Midnight":clock(m).replace(":00",""); });
   return x;
 }
 function drawNowChart(){
@@ -1089,14 +1092,20 @@ function drawNowPrice(){
   const S = LIVE.data.series, svg = $("nowPrice"); svg.innerHTML = "";
   const W = Math.max(300, svg.parentNode.clientWidth - 28), small = W < 560, H = small ? 200 : 230;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  const L = small?34:46, R = 8, T = 12, B = 26, ih = H-T-B;
+  const L = small?34:46, R = small?76:96, T = 12, B = 26, ih = H-T-B;
   const vals = S.flatMap(p => PRICE_ZONES.map(([z]) => p.price[z])).filter(v => v != null);
   const lo = Math.min(0, ...vals), hi = Math.max(...vals);
   const nt = niceTop((hi - lo)*1.08, 5), y0 = Math.floor(lo/nt.step)*nt.step, y1 = y0 + Math.ceil((hi*1.04 - y0)/nt.step)*nt.step;
   const y = v => T + ih*(1 - (v - y0)/(y1 - y0));
   for(let k = 0, v = y0; v <= y1 + 1e-6; k++, v = y0 + k*nt.step){ el("line", {x1:L, x2:W-R, y1:y(v), y2:y(v), stroke: cssv("--hair")}, svg); const t = el("text", {x:L-6, y:y(v)+4, "text-anchor":"end", class:"tick"}, svg); t.textContent = `$${+v.toFixed(0)}`; }
   const x = timeAxis(svg, W, H, L, R, T, B, small);
-  PRICE_ZONES.forEach(([z, c]) => { let d = ""; S.forEach(p => { const v = p.price[z]; if(v != null) d += `${d?"L":"M"}${x(p.m)},${y(v)}`; }); el("path", {d, fill:"none", stroke:cssv(c), "stroke-width":2, "stroke-linejoin":"round"}, svg); });
+  const ends = [];
+  [...PRICE_ZONES].reverse().forEach(([z, c]) => { const zi = PRICE_ZONES.findIndex(q => q[0] === z); let d = "", last = null; S.forEach(p => { const v = p.price[z]; if(v != null){ d += `${d?"L":"M"}${x(p.m)},${y(v)}`; last = [x(p.m), y(v)]; } });
+    el("path", {d, fill:"none", stroke:cssv(c), "stroke-width": zi === 0 ? 2.5 : 1.8, "stroke-linejoin":"round"}, svg); if(last) ends.push({z, c, x:last[0], y:last[1]}); });
+  // name each line at its right end, nudged apart so labels never overlap
+  ends.sort((a,b) => a.y - b.y).forEach((e,i,a) => { if(i && e.y - a[i-1].ly < 15) e.ly = a[i-1].ly + 15; else e.ly = e.y; });
+  ends.forEach(e => { const lx = W - R + 8; el("line", {x1:e.x, y1:e.y, x2:lx-2, y2:e.ly, stroke:cssv(e.c), "stroke-width":1, opacity:.6}, svg);
+    const t = el("text", {x:lx, y:e.ly+4, "font-size":12.5, "font-weight":700, fill:cssv(e.c)}, svg); t.textContent = PZ_SHORT[e.z]; });
   const cross = el("line", {y1:T, y2:T+ih, stroke:cssv("--ink"), opacity:0}, svg);
   const hit = el("rect", {x:L, y:T, width:W-L-R, height:ih, fill:"transparent"}, svg);
   const show = ev => { const b = svg.getBoundingClientRect(); const m = ((ev.clientX-b.left)*W/b.width - L)/(W-L-R)*1440;
