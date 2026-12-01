@@ -5,7 +5,7 @@
 3. Score every earlier prediction whose day has now finished, and compare with the grid operator's forecast.
 4. Write forecast/history/ledger.json (the permanent record) and public/forecast.json (what the site shows).
 """
-import io, json, os, time, zipfile, urllib.request, urllib.parse, datetime as dt
+import re, io, json, os, time, zipfile, urllib.request, urllib.parse, datetime as dt
 import numpy as np, pandas as pd, holidays
 from sklearn.ensemble import HistGradientBoostingRegressor
 
@@ -37,7 +37,7 @@ print("forecasting", TARGET.date(), flush=True)
 index = json.load(open(os.path.join(DATA, "index.json"))); S = index["series"]
 rows = []
 for f in sorted(os.listdir(DATA)):
-    if f == "index.json" or not f.endswith(".json"): continue
+    if not re.fullmatch(r"\d{4}-\d{2}\.json", f): continue  # only the monthly demand files (skip index and extra-*.json)
     for d, H in json.load(open(os.path.join(DATA, f))).items():
         for h, r in enumerate(H): rows.append((d, h, r[S.index("load")], r[S.index("nyc")]))
 grid = pd.DataFrame(rows, columns=["date", "hour", "load", "nyc"]); grid["date"] = pd.to_datetime(grid["date"])
