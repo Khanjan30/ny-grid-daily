@@ -4,18 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grid Pulse | New York power, hour by hour</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
+    color-scheme: light;
+    --page:#f4f5f7; --surface:#ffffff; --raise:#f1f2f4; --hair:#e5e7eb; --axis:#9ca3af;
+    --ink:#111827; --ink2:#4b5563; --ink3:#6b7280;
+    --nuclear:#663399; --hydro:#3366bb; --chpe:#0099cc; --wind:#22bbaa; --solar:#e8c800;
+    --other:#a3a9b3; --imports:#cc6666; --gas:#ee9944;
+    --clean:#0f766e; --accent:#0f5a55; --focus:#0f766e;
+    --shadow:0 1px 2px rgba(17,24,39,.05),0 1px 1px rgba(17,24,39,.03);
+    --head:"Space Grotesk",Inter,system-ui,sans-serif;
+  }
+  [data-theme="dark"]{
     color-scheme: dark;
     --page:#0b0e14; --surface:#12161f; --raise:#1a2030; --hair:#262d3d; --axis:#3a4256;
-    --ink:#eef1f7; --ink2:#9aa3b5; --ink3:#6c7488;
-    --nuclear:#e24d8b; --hydro:#338ced; --wind:#00a888; --solar:#d28e05;
-    --other:#8a93a6; --gas:#e76624; --chpe:#9887ef; --imports:#eb6263;
-    --focus:#9887ef;
+    --ink:#eef1f7; --ink2:#a3abbd; --ink3:#7a8296; --clean:#3fd0bd; --accent:#3fd0bd; --focus:#3fd0bd; --shadow:none;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--page);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-  main{max-width:1180px;margin:0 auto;padding:22px 16px 70px}
+  html,body{margin:0;background:var(--page);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+  main{max-width:1200px;margin:0 auto;padding:0 20px 70px}
   header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
   .brand{font-weight:800;font-size:22px;letter-spacing:-.01em}
   .brand i{font-style:normal;color:var(--chpe)}
@@ -120,6 +130,48 @@
   .proof-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
   .proof-actions a{text-decoration:none}
   .ok{color:var(--wind);font-weight:700}
+  /* ---- redesign ---- */
+  .topbar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--hair);margin:0 -20px 20px;padding:12px 20px}
+  .topbar-in{max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+  .logo{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
+  .logo svg{width:28px;height:28px;flex:none}
+  .themebtn svg{width:18px;height:18px}
+  .logo b{white-space:nowrap;font-family:var(--head);font-size:20px;font-weight:700}
+  .logo span{font-size:13px;color:var(--ink3)}
+  header .tabs{margin-left:0;background:transparent;border:0;padding:0;gap:4px;flex-wrap:wrap}
+  header .tabs button{border-radius:999px;padding:8px 14px;font-size:14px;color:var(--ink2)}
+  header .tabs button[aria-pressed="true"]{background:var(--ink);color:var(--surface);box-shadow:none}
+  .themebtn{margin-left:auto;width:40px;height:40px;border-radius:999px;border:1px solid var(--hair);background:var(--surface);color:var(--ink2);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .card{border:0;border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+  .tile{border:0;box-shadow:var(--shadow);border-radius:14px;padding:14px 16px}
+  .tile .v,.fc-head,.chart-title,.when{font-family:var(--head)}
+  .tile .v{font-weight:700}
+  .chart-title{font-size:20px;font-weight:700}
+  .chart-sub{font-size:13.5px;color:var(--ink2)}
+  .seg{background:var(--raise);border:0;border-radius:999px;padding:4px}
+  .seg button{border-radius:999px}
+  .seg button[aria-pressed="true"]{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  [data-theme="dark"] .seg button[aria-pressed="true"]{background:var(--axis)}
+  .btn,input[type=date],select{border-radius:999px;background:var(--surface)}
+  .chip{background:var(--surface)}
+  .fc-kicker{color:var(--clean)}
+  .fc-head b,.hero-h b{color:var(--clean)}
+  .badge.win{color:#ffffff;background:var(--clean)}
+  .hero{background:var(--surface);border-radius:16px;padding:26px;box-shadow:var(--shadow);margin-bottom:14px;display:flex;flex-direction:column;gap:18px}
+  .hero-top{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:flex-end}
+  .hero-text{flex:1 1 520px;display:flex;flex-direction:column;gap:8px}
+  .hero-k{font-size:14px;color:var(--ink2)}
+  .hero-h{margin:0;font-family:var(--head);font-size:clamp(30px,4.6vw,52px);line-height:1.06;font-weight:700;letter-spacing:-.02em}
+  .hero-p{margin:0;font-size:16.5px;line-height:1.5;color:var(--ink2);max-width:660px}
+  .hero-stats{display:flex;flex-wrap:wrap;gap:16px 34px}
+  .hs{display:flex;flex-direction:column;gap:2px;min-width:130px}
+  .hs span{font-size:13px;color:var(--ink2)} .hs b{font-family:var(--head);font-size:27px;font-weight:700;font-variant-numeric:tabular-nums} .hs small{font-size:12.5px;color:var(--ink3)}
+  .obar{display:flex;height:26px;border-radius:8px;overflow:hidden;gap:2px}
+  .obar span{min-width:2px}
+  .olab{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--ink2)}
+  .olab span{display:inline-flex;align-items:center;gap:6px} .olab i{width:10px;height:10px;border-radius:2px} .olab b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .controls{margin:0 0 14px}
+  @media(max-width:640px){ .logo span{display:none} .topbar{padding:10px 12px;margin:0 -12px 14px} header .tabs button{padding:7px 10px;font-size:13px} .themebtn{width:36px;height:36px} .hero{padding:20px} .hs b{font-size:22px} }
   @media(max-width:900px){
     .board{grid-template-columns:1fr}
     .tiles{grid-template-columns:repeat(2,1fr)}
@@ -135,16 +187,15 @@
 </head>
 <body>
 <main>
-  <header>
-    <div class="brand">Grid <i>Pulse</i></div>
-    <div class="tag">New York's power supply, hour by hour, over the last two years</div>
-    <span class="spacer"></span>
-    <div class="seg tabs" id="tabs" role="tablist">
+  <header class="topbar"><div class="topbar-in">
+    <a class="logo" href="#now"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#0f5a55"></rect><path d="M5 16 L10 16 L13 8 L16 20 L19 13 L23 13" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg><b>Grid Pulse</b><span>New York's power grid</span></a>
+    <div class="seg tabs" id="tabs" role="tablist" aria-label="Sections">
       <button data-tab="now" aria-pressed="true" role="tab">Right now</button>
-      <button data-tab="mix" role="tab">Power mix</button>
+      <button data-tab="mix" role="tab">Explore history</button>
       <button data-tab="fc" role="tab">Tomorrow's forecast</button>
     </div>
-  </header>
+    <button class="themebtn" id="themeBtn" type="button" aria-label="Switch to dark mode"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></button>
+  </div></header>
 <div id="tabNow">
   <section class="fc-hero">
     <div class="fc-kicker" id="nowKicker">Loading live data</div>
@@ -168,6 +219,14 @@
   </section>
 </div>
 <div id="tabMix" hidden>
+  <section class="hero" aria-live="polite">
+    <div class="hero-top">
+      <div class="hero-text"><span class="hero-k" id="heroK"></span><h1 class="hero-h" id="heroH"></h1><p class="hero-p" id="heroP"></p></div>
+      <div class="hero-stats" id="heroStats"></div>
+    </div>
+    <div class="obar" id="obar" role="img" aria-label="Share of supply by source"></div>
+    <div class="olab" id="olab"></div>
+  </section>
 
   <div class="controls" role="toolbar" aria-label="Time range">
     <span class="range-label" id="rangeLabel"></span>
@@ -188,7 +247,6 @@
     </div>
   </div>
 
-  <div class="tiles" id="tiles"></div>
 
   <div class="board">
     <section class="card">
@@ -316,13 +374,14 @@
 const SRC = [
   {k:"nuclear", name:"Nuclear",       v:"--nuclear", clean:true},
   {k:"hydro",   name:"Hydro",         v:"--hydro",   clean:true},
+  {k:"chpe",    name:"Québec cable",  v:"--chpe",    clean:true},
   {k:"wind",    name:"Wind",          v:"--wind",    clean:true},
   {k:"solar",   name:"Rooftop solar", v:"--solar",   clean:true},
   {k:"other",   name:"Other",         v:"--other"},
-  {k:"gas",     name:"Gas",           v:"--gas"},
-  {k:"chpe",    name:"Québec cable",  v:"--chpe",    clean:true},
   {k:"imports", name:"Other imports", v:"--imports"},
+  {k:"gas",     name:"Gas",           v:"--gas"},
 ];
+try { if(localStorage.getItem("gp-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch(e) {}
 const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = {}; SRC.forEach(s => COL[s.k] = cssv(s.v));
 const $ = id => document.getElementById(id);
@@ -383,6 +442,18 @@ function niceTop(v, k){ let best = null; const e = Math.floor(Math.log10(Math.ma
 function niceMax(v){ if(v<=0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const m = v/p; return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p; }
 
 /* ---------- main chart ---------- */
+// smooth line through points that never overshoots (monotone cubic), as SVG path commands after the first point
+function smoothPath(xs, ys){
+  const n = xs.length; if(n < 3) return xs.map((x,i) => `${i?"L":"M"}${x},${ys[i]}`).join("");
+  const d = [], m = new Array(n);
+  for(let i=0;i<n-1;i++) d.push((ys[i+1]-ys[i])/((xs[i+1]-xs[i])||1));
+  m[0] = d[0]; m[n-1] = d[n-2];
+  for(let i=1;i<n-1;i++) m[i] = d[i-1]*d[i] <= 0 ? 0 : 2/(1/d[i-1] + 1/d[i]);
+  let out = `M${xs[0]},${ys[0]}`;
+  for(let i=0;i<n-1;i++){ const h = (xs[i+1]-xs[i])/3; out += `C${xs[i]+h},${ys[i]+m[i]*h} ${xs[i+1]-h},${ys[i+1]-m[i+1]*h} ${xs[i+1]},${ys[i+1]}`; }
+  return out;
+}
+const LABEL_INK = {nuclear:"#ffffff", hydro:"#ffffff", chpe:"#ffffff", wind:"#063b36", solar:"#3d3400", other:"#111827", imports:"#ffffff", gas:"#4a2300"};
 let MAIN = null;
 const DAILY_FROM = 15; // ranges this long or longer show one bar per day
 function buildPoints(rows){
@@ -440,15 +511,27 @@ function drawMain(){
         b += v; });
     });
   } else {
-    const base = new Array(n).fill(0);
+    const base = new Array(n).fill(0), xs = pts.map((p,i) => x(i)), labels = [];
+    const rangeTot = vis.reduce((a,s) => a + pts.reduce((b,p) => b + p[s.k], 0), 0) || 1;
     for(const s of vis){
       const top = pts.map((p,i) => base[i] + val(p,i,s.k));
-      let d = `M${x(0)},${y(top[0])}`;
-      for(let i=1;i<n;i++) d += `L${x(i)},${y(top[i])}`;
-      for(let i=n-1;i>=0;i--) d += `L${x(i)},${y(base[i])}`;
-      el("path", {d: d+"Z", fill: COL[s.k], stroke: cssv("--surface"), "stroke-width": 1, "stroke-linejoin":"round"}, marks);
+      const up = smoothPath(xs, top.map(y)), dnXs = [...xs].reverse(), dn = smoothPath(dnXs, [...base].reverse().map(y));
+      el("path", {d: up + "L" + dn.slice(1) + "Z", fill: COL[s.k]}, marks);
+      // name the band where it is thickest, if there is room
+      let bi = -1, bt = 0; const lo = Math.max(1, Math.floor(n*0.08)), hi = Math.min(n-2, Math.ceil(n*0.92));
+      for(let i=lo;i<=hi;i++){ const t = y(base[i]) - y(top[i]); if(t > bt){ bt = t; bi = i; } }
+      if(bi >= 0 && bt >= (small?18:22)) labels.push({s, x:x(bi), y:(y(base[bi]) + y(top[bi]))/2, share: pts.reduce((b,p) => b + p[s.k], 0)/rangeTot});
       for(let i=0;i<n;i++) base[i] = top[i];
     }
+    if(!share){ // total demand drawn from the grid
+      const ly = pts.map(p => y(p.load/scale)); el("path", {d: smoothPath(xs, ly), fill:"none", stroke:cssv("--ink"), "stroke-width":2, "stroke-linejoin":"round"}, marks);
+      let pk = 0; pts.forEach((p,i) => { if(p.load > pts[pk].load) pk = i; });
+      el("circle", {cx:x(pk), cy:ly[pk], r:4, fill:cssv("--ink"), stroke:cssv("--surface"), "stroke-width":2}, marks);
+      const pl = el("text", {x:Math.min(W-R-80, Math.max(L+80, x(pk))), y:Math.max(T+11, ly[pk]-10), "text-anchor":"middle", "font-size":small?12:13, "font-weight":700, fill:cssv("--ink")}, marks);
+      pl.textContent = `Demand peak ${(pts[pk].load/1000).toFixed(1)} GW${state.days === 1 ? ", " + hr(pts[pk].h) : ""}`;
+    }
+    labels.forEach(l => { const hw = (l.s.name.length + 4) * (small?3.6:4.2) + 6; const t = el("text", {x:Math.min(W-R-hw, Math.max(L+hw, l.x)), y:l.y+5, "text-anchor":"middle", "font-size":small?12:14, "font-weight":600, fill:LABEL_INK[l.s.k], "pointer-events":"none"}, marks);
+      t.textContent = `${l.s.name} ${Math.round(100*l.share)}%`; });
   }
   const cross = el("g", {opacity:0, "pointer-events":"none"}, svg);
   const vline = el("line", {y1:T, y2:T+ih, stroke:cssv("--ink"), "stroke-width":1, opacity:.7}, cross);
@@ -477,7 +560,7 @@ function drawMain(){
   };
   svg.onblur = () => { if(!daily) clear(); };
   $("mainSub").textContent = share ? (daily ? "share of each day's supply" : "share of supply each hour")
-    : daily ? "energy each day, gigawatt-hours" : "megawatts, each hour";
+    : daily ? "energy each day, gigawatt-hours" : "each hour. Clean sources at the bottom, gas on top; the black line is total demand";
 }
 
 /* ---------- readout ---------- */
@@ -546,7 +629,7 @@ function renderReadout(){
 /* ---------- tiles ---------- */
 function tile(k, v, s){ const t = document.createElement("div"); t.className = "tile"; [["k",k],["v",v],["s",s]].forEach(([c,txt]) => { const e = document.createElement("div"); e.className = c; e.textContent = txt; t.appendChild(e); }); return t; }
 function renderTiles(){
-  const rows = MAIN.rows, box = $("tiles"); box.innerHTML = "";
+  const rows = MAIN.rows, box = $("heroStats"); box.innerHTML = "";
   const sum = k => rows.reduce((a,r) => a + r[k], 0);
   const supply = SRC.reduce((a,s) => a + sum(s.k), 0) || 1;
   const clean = SRC.filter(s => s.clean).reduce((a,s) => a + sum(s.k), 0);
@@ -554,12 +637,21 @@ function renderTiles(){
   const p = rows[pk];
   const chpe = sum("chpe"), full = rows.filter(r => r.chpe >= 1240).length;
   const gas = sum("gas");
-  box.append(
-    tile("Carbon-free share", `${Math.round(100*clean/supply)}%`, `Gas supplied ${Math.round(100*gas/supply)}%`),
-    tile("Peak demand", `${(p.load/1000).toFixed(1)} GW`, `${hr(p.h)}${state.days>1 ? ", "+fmtDs(p.d) : ""}`),
-    tile("Québec cable", gwh(chpe), chpe ? `At full 1,250 MW for ${full} of ${rows.length} hours` : "No deliveries in this range"),
-    tile("New York City used", gwh(sum("nyc")), chpe ? `The cable covered ${Math.round(100*chpe/sum("nyc"))}%` : `${Math.round(100*sum("nyc")/sum("load"))}% of the state's demand`)
-  );
+  const stat = (k, v, sub) => { const d = document.createElement("div"); d.className = "hs"; [["span",k],["b",v],["small",sub]].forEach(([t,x]) => { const e = document.createElement(t); e.textContent = x; d.appendChild(e); }); box.appendChild(d); };
+  const one = state.days === 1, cf = Math.round(100*clean/supply), when = one ? `on ${DOWL[dobj(DAYS[state.end].d).getUTCDay()]}, ${fmtDs(DAYS[state.end].d)}` : `over these ${state.days} days`;
+  $("heroK").textContent = one ? `${fmtD(DAYS[state.end].d, true)} · New York State` : `${fmtD(DAYS[startIdx()].d)} to ${fmtD(DAYS[state.end].d)} · New York State`;
+  const H = $("heroH"); H.textContent = "New York ran "; const bb = document.createElement("b"); bb.textContent = `${cf}% carbon-free`; H.append(bb, ` ${when}.`);
+  const ranked = [...SRC].sort((x,y) => sum(y.k) - sum(x.k)), cleanTop = ranked.filter(x => x.clean).slice(0,2).map(x => x.name.toLowerCase().replace("québec","Québec"));
+  let ptxt = `${cleanTop.length ? cleanTop[0][0].toUpperCase() + cleanTop[0].slice(1) + (cleanTop[1] ? ` and ${cleanTop[1]}` : "") + " led the clean side." : ""} Gas supplied ${Math.round(100*gas/supply)}%.`;
+  if(chpe) ptxt += full === rows.length ? " The Québec cable ran flat out the whole time." : ` The Québec cable covered ${Math.round(100*chpe/sum("nyc"))}% of what New York City used.`;
+  $("heroP").textContent = ptxt.trim();
+  stat("Peak demand", `${(p.load/1000).toFixed(1)} GW`, `${hr(p.h)}${state.days>1 ? ", "+fmtDs(p.d) : ""}`);
+  stat("Québec cable", gwh(chpe), chpe ? `full 1,250 MW for ${full} of ${rows.length} hours` : "no deliveries in this range");
+  stat("New York City used", gwh(sum("nyc")), `${Math.round(100*sum("nyc")/sum("load"))}% of the state's demand`);
+  const ob = $("obar"), ol = $("olab"); ob.innerHTML = ""; ol.innerHTML = "";
+  SRC.forEach(x => { const v = sum(x.k)/supply; if(v <= 0) return;
+    const seg = document.createElement("span"); seg.style.flex = `${v} 1 0`; seg.style.background = COL[x.k]; seg.title = `${x.name} ${Math.round(100*v)}%`; ob.appendChild(seg);
+    const l = document.createElement("span"), i = document.createElement("i"), b2 = document.createElement("b"); i.style.background = COL[x.k]; b2.textContent = `${Math.round(100*v)}%`; l.append(i, `${x.name} `, b2); ol.appendChild(l); });
 }
 
 /* ---------- chips ---------- */
@@ -1177,6 +1269,10 @@ function renderNotable(){
   document.querySelectorAll("#stripKind button").forEach(b => b.onclick = () => { STRIP.kind = b.dataset.k; history.replaceState(null, "", mixHash()); drawStrip(); });
   const zs = $("stripZone"); Object.entries(ZONE_NAME).forEach(([k,v]) => { const o = document.createElement("option"); o.value = k; o.textContent = v; zs.appendChild(o); });
   zs.value = STRIP.zone; zs.onchange = () => { STRIP.zone = zs.value; drawStrip(); };
+  const tb = $("themeBtn"), setTb = () => tb.setAttribute("aria-label", document.documentElement.dataset.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"); setTb();
+  tb.onclick = () => { const dark = document.documentElement.dataset.theme !== "dark"; if(dark) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem("gp-theme", dark ? "dark" : "light"); } catch(e) {} setTb();
+    if(!$("tabFc").hidden && FC.data) renderFc(); else if(!$("tabNow").hidden && LIVE.data) renderNow(); else render(); };
   openTab(wantFc ? "fc" : wantMix ? "mix" : "now");
   setTimeout(() => DAYS.map(d => d.d.slice(0,7)).filter((m,i,a) => a.indexOf(m) === i).forEach(loadMonth), 1500);
 })();
