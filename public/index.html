@@ -371,7 +371,7 @@ function rangeRows(){
 function setRange(end, days, keepHash){
   state.days = Math.max(1, Math.min(days, DAYS.length));
   state.end = Math.max(state.days-1, Math.min(end, DAYS.length-1));
-  if(!keepHash && !$("tabMix").hidden) history.replaceState(null, "", `#${DAYS[state.end].d}/${state.days}/${state.mode}`);
+  if(!keepHash && !$("tabMix").hidden) history.replaceState(null, "", mixHash());
   render();
 }
 const visible = () => SRC.filter(s => state.on[s.k]);
@@ -713,7 +713,7 @@ const gwv = v => (v/1000).toFixed(1);
 async function openTab(t){
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === t));
   $("tabNow").hidden = t !== "now"; $("tabMix").hidden = t !== "mix"; $("tabFc").hidden = t !== "fc";
-  history.replaceState(null, "", t === "fc" ? "#forecast" : t === "now" ? "#now" : `#${DAYS[state.end].d}/${state.days}/${state.mode}`);
+  history.replaceState(null, "", t === "fc" ? "#forecast" : t === "now" ? "#now" : mixHash());
   if(t === "now"){ if(LIVE.data) renderNow(); startLive(); return; }
   if(t === "fc"){
     if(!FC.data){
@@ -990,6 +990,7 @@ function renderNowLines(){
 /* ---------- strip under the main chart: price, carbon, temperature ---------- */
 const EXTRA = {}, EXTRA_LOADING = {};
 let STRIP = {kind:"price", zone:"N.Y.C."};
+const mixHash = () => `#${DAYS[state.end].d}/${state.days}/${state.mode}${STRIP.kind !== "price" ? "/" + STRIP.kind : ""}`;
 function loadExtra(m){ if(!EXTRA_LOADING[m]) EXTRA_LOADING[m] = fetch(`data/extra-${m}.json`).then(r => r.ok ? r.json() : null).then(j => { if(j){ EXTRA.zones = j.zones; Object.assign(EXTRA, j.days); } }).catch(() => {}); return EXTRA_LOADING[m]; }
 // estimated carbon intensity of supply, grams of CO2 per kWh (same as kg per MWh)
 const CO2F = {gas: 400, other: 200, imports: 350};
@@ -1040,6 +1041,10 @@ async function drawStrip(){
   $("stripSub").textContent = STRIP.kind === "price" ? `${ZONE_NAME[STRIP.zone]}, ${daily ? "daily average" : "each hour"}, real-time market` :
     STRIP.kind === "carbon" ? (hasM ? `per kWh supplied, ${daily ? "daily" : "each hour"}${meas.some(v => v == null) ? `; EPA measurements run through ${fmtDs(EPA.idx.through)} so far` : ""}` :
       `estimated from the power mix, ${daily ? "daily" : "each hour"}. EPA's measured numbers arrive 2 to 3 months later${EPA.idx ? ` (now through ${fmtD(EPA.idx.through)})` : ""}`) : `statewide average, ${daily ? "daily average" : "each hour"}`;
+  if(STRIP.kind === "carbon" && !hasM && EPA.idx && IDX[EPA.idx.through] != null){
+    const go = document.createElement("button"); go.className = "chip mini"; go.style.marginLeft = "8px";
+    go.textContent = `Show measured days (to ${fmtDs(EPA.idx.through)})`;
+    go.onclick = () => setRange(IDX[EPA.idx.through], state.days); $("stripSub").appendChild(go); }
   if(!ok.length){ const t = el("text", {x:L, y:T+20, class:"tick"}, svg); t.textContent = "No data for this range yet"; return; }
   const lo = STRIP.kind === "carbon" ? 0 : Math.min(...ok), hi = Math.max(...ok), top = Math.max(...vals.filter(v => v != null));
   const base0 = STRIP.kind === "carbon" ? 0 : lo - (hi - lo)*0.15;
@@ -1161,14 +1166,15 @@ function renderNotable(){
   const wantFc = location.hash.startsWith("#forecast"), wantMix = /^#\d{4}-/.test(location.hash);
   await load();
   bind();
-  const [hd, hn, hm] = wantMix ? decodeURIComponent(location.hash.slice(1)).split("/") : [];
+  const [hd, hn, hm, hk] = wantMix ? decodeURIComponent(location.hash.slice(1)).split("/") : [];
+  if(["carbon","temp"].includes(hk)) STRIP.kind = hk;
   if(hm === "share") state.mode = "share";
   setRange(IDX[hd] != null ? IDX[hd] : DAYS.length-1, +hn || 1);
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => openTab(b.dataset.tab));
   document.querySelectorAll("#fcArea button").forEach(b => b.onclick = () => { FC.area = b.dataset.a; renderFc(); });
   const stepPast = k => { const H = FC.data.history; let i = FC.past + k; while(H[i] && !H[i].actual) i += k; if(H[i]){ FC.past = i; renderPast(); renderTrack(); } };
   $("fcPrev").onclick = () => stepPast(-1); $("fcNext").onclick = () => stepPast(1);
-  document.querySelectorAll("#stripKind button").forEach(b => b.onclick = () => { STRIP.kind = b.dataset.k; drawStrip(); });
+  document.querySelectorAll("#stripKind button").forEach(b => b.onclick = () => { STRIP.kind = b.dataset.k; history.replaceState(null, "", mixHash()); drawStrip(); });
   const zs = $("stripZone"); Object.entries(ZONE_NAME).forEach(([k,v]) => { const o = document.createElement("option"); o.value = k; o.textContent = v; zs.appendChild(o); });
   zs.value = STRIP.zone; zs.onchange = () => { STRIP.zone = zs.value; drawStrip(); };
   openTab(wantFc ? "fc" : wantMix ? "mix" : "now");
