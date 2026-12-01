@@ -181,6 +181,10 @@
   .rk b{text-align:right;font-variant-numeric:tabular-nums} .rk.sel span:first-child{font-weight:700}
   #nyMap .zone{cursor:pointer}
   .score-card{margin-bottom:12px}
+  .sb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px}
+  .sb-t{flex:1 1 260px;display:flex;flex-direction:column;gap:3px} .sb-k{font-family:var(--head);font-size:18px;font-weight:700} .sb-s{font-size:13.5px;color:var(--ink2)}
+  .sb-v{display:flex;flex-direction:column;align-items:center;min-width:96px} .sb-n{font-family:var(--head);font-size:30px;font-weight:700;color:var(--clean);font-variant-numeric:tabular-nums} .sb-op{color:var(--ink3)}
+  .sb-l{font-size:12.5px;color:var(--ink2)} .sb-vs{font-size:13px;color:var(--ink3)}
   .ts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:10px}
   .ts{background:var(--raise);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
   .ts h4{margin:0;font-size:13px;font-weight:600;color:var(--ink2)}
@@ -231,9 +235,12 @@
   </section>
   <div class="tiles" id="nowTiles"></div>
   <section class="card score-card" id="todayScore" hidden>
-    <div class="chart-head"><span class="chart-title">How our forecast is doing today</span><span class="chart-sub" id="tsSub"></span></div>
-    <div class="ts-grid" id="tsGrid"></div>
-    <p class="hint" id="tsNote"></p>
+    <div class="sb">
+      <div class="sb-t"><span class="sb-k">Today's forecast race</span><span class="sb-s" id="tsSub"></span></div>
+      <div class="sb-v"><span class="sb-n" id="sbOurs"></span><span class="sb-l">Our forecast</span></div>
+      <span class="sb-vs">vs</span>
+      <div class="sb-v"><span class="sb-n sb-op" id="sbOp"></span><span class="sb-l">Grid operator</span></div>
+    </div>
   </section>
   <div class="board">
     <section class="card">
@@ -1160,19 +1167,10 @@ function renderTodayScore(){
   const avg = (h, k) => hours[h].reduce((a,p) => a + p[k], 0)/hours[h].length;
   const err = (area, live, fc) => { let s = 0, n = 0; done.forEach(h => { const a = avg(h, live), f = fc[area] && fc[area][h]; if(f != null && a){ s += Math.abs(f-a)/a; n++; } }); return n ? 100*s/n : null; };
   card.hidden = false;
-  $("tsSub").textContent = `average miss per hour, ${done.length} finished hours (midnight to ${clock((done[done.length-1]+1)*60)})`;
-  const g = $("tsGrid"); g.innerHTML = "";
-  [["Statewide", "load", "load"], ["New York City", "nyc", "nyc"]].forEach(([nm, area, live]) => {
-    const ours = err(area, live, TF.model), op = err(area, live, opF); if(ours == null) return;
-    const box = document.createElement("div"); box.className = "ts"; const h4 = document.createElement("h4"); h4.textContent = nm; box.appendChild(h4);
-    const mx = Math.max(ours, op || 0, 1);
-    [["Our forecast", ours, cssv("--clean")], ["Grid operator", op, cssv("--axis")]].forEach(([k, v, c]) => { if(v == null) return;
-      const r = document.createElement("div"); r.className = "ts-row"; const a = document.createElement("span"); a.textContent = k;
-      const bar = document.createElement("span"); bar.className = "ts-bar"; const f = document.createElement("span"); f.style.width = `${Math.max(3, 100*v/mx)}%`; f.style.background = c; bar.appendChild(f);
-      const b = document.createElement("b"); b.textContent = `${v.toFixed(1)}%`; r.append(a, bar, b); box.appendChild(r); });
-    if(op != null){ const w = document.createElement("span"); w.className = "ts-win"; w.textContent = Math.abs(ours-op) < 0.15 ? "About even so far" : ours < op ? "Ours is closer so far" : "The grid operator is closer so far"; if(ours >= op && Math.abs(ours-op) >= 0.15) w.style.color = cssv("--ink2"); box.appendChild(w); }
-    g.appendChild(box); });
-  $("tsNote").textContent = `Shorter bar is better. Our forecast was locked ${TF.issued ? "at " + new Date(TF.issued).toLocaleString("en-US", {timeZone:"America/New_York", weekday:"short", hour:"numeric", minute:"2-digit"}) : "yesterday"} and cannot change. The final grade for the full day is saved tomorrow morning in the Forecast tab's track record.`;
+  const ours = err("load", "load", TF.model), op = err("load", "load", opF);
+  let won = 0, n = 0; done.forEach(h => { const a = avg(h, "load"), m = TF.model.load[h], o = opF.load && opF.load[h]; if(m == null || o == null) return; n++; if(Math.abs(m-a) <= Math.abs(o-a)) won++; });
+  $("sbOurs").textContent = `${ours.toFixed(1)}%`; $("sbOp").textContent = op != null ? `${op.toFixed(1)}%` : "n/a";
+  $("tsSub").textContent = `Average miss per hour so far (lower wins).${n ? ` Ours was closer in ${won} of ${n} hours.` : ""}`;
 }
 function renderNowLines(){
   const p = LIVE.data.series[LIVE.data.series.length-1], box = $("nowLines"); box.innerHTML = "";
