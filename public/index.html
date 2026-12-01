@@ -1105,12 +1105,19 @@ function drawNowPrice(){
 function renderNowLines(){
   const p = LIVE.data.series[LIVE.data.series.length-1], box = $("nowLines"); box.innerHTML = "";
   const head = document.createElement("div"); head.className = "when"; head.textContent = "Power lines right now"; box.appendChild(head);
-  const sub = document.createElement("div"); sub.className = "whensub"; sub.textContent = "Positive means power flowing into New York"; box.appendChild(sub);
-  [["Québec cable into NYC", p.chpe], ["Older Québec line at Massena", p.massena], ["New England", p.ne], ["PJM (Pennsylvania, New Jersey, Maryland grid)", p.pjm], ["Ontario", p.ontario]].forEach(([k, v]) => {
-    const r = document.createElement("div"); r.className = "inp"; const a = document.createElement("span"); a.textContent = k; const b = document.createElement("b");
-    b.textContent = `${v >= 0 ? "In" : "Out"} ${n0(Math.abs(v))} MW`; b.style.color = v >= 0 ? cssv("--ink") : cssv("--ink2"); r.append(a, b); box.appendChild(r); });
-  const hint = document.createElement("div"); hint.className = "hint"; hint.textContent = "Rooftop solar is not in the live data; the grid operator estimates it the next day. The dashed line on the chart is the grid operator's demand forecast for today."; box.appendChild(hint);
+  const sub = document.createElement("div"); sub.className = "whensub"; sub.textContent = "Which way power is flowing on each line at New York's border"; box.appendChild(sub);
+  const lines = [["Québec cable into NYC", p.chpe], ["Older Québec line at Massena", p.massena], ["New England", p.ne], ["PJM (Pennsylvania, New Jersey, Maryland grid)", p.pjm], ["Ontario", p.ontario]];
+  const row = (k, v, strong) => { const r = document.createElement("div"); r.className = "inp"; const a = document.createElement("span"); a.textContent = k; if(strong) a.style.fontWeight = 600;
+    const b = document.createElement("b"); const ar = Math.abs(v) < 5 ? "" : v > 0 ? "\u2192 into New York " : "\u2190 out of New York "; b.textContent = Math.abs(v) < 5 ? "about 0 MW" : `${ar}${n0(Math.abs(v))} MW`;
+    b.style.color = v > 0 ? cssv("--clean") : cssv("--ink2"); r.append(a, b); box.appendChild(r); };
+  lines.forEach(([k, v]) => row(k, v));
+  row("Net, all lines", lines.reduce((t, [, v]) => t + (v || 0), 0), true);
+  const hint = document.createElement("div"); hint.className = "hint";
+  hint.textContent = (p.massena < 0 && p.chpe > 0 ? "Québec heats with electricity, so on cold days the older Massena line often sends power north to Québec even while the new cable brings Québec hydropower into the city. " : "") +
+    "Rooftop solar is not in the live data; the grid operator estimates it the next day. The dashed line on the chart is the grid operator's demand forecast for today.";
+  box.appendChild(hint);
 }
+
 
 /* ---------- strip under the main chart: price, carbon, temperature ---------- */
 const EXTRA = {}, EXTRA_LOADING = {};
