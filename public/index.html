@@ -171,6 +171,13 @@
   .olab{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--ink2)}
   .olab span{display:inline-flex;align-items:center;gap:6px} .olab i{width:10px;height:10px;border-radius:2px} .olab b{color:var(--ink);font-variant-numeric:tabular-nums}
   .controls{margin:0 0 14px}
+  .mapwrap{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center}
+  .mapsvg{flex:3 1 520px;min-width:0} .ranked{flex:2 1 280px;display:flex;flex-direction:column;gap:9px}
+  .rk-h{font-size:13px;font-weight:600;color:var(--ink2)}
+  .rk{width:100%;display:grid;grid-template-columns:minmax(110px,150px) minmax(0,1fr) 64px;gap:10px;align-items:center;font:inherit;font-size:13px;color:var(--ink);background:none;border:0;padding:2px 0;cursor:pointer;text-align:left}
+  .rk .tr{height:10px;border-radius:5px;background:var(--raise)} .rk .fl{height:10px;border-radius:5px}
+  .rk b{text-align:right;font-variant-numeric:tabular-nums} .rk.sel span:first-child{font-weight:700}
+  #nyMap .zone{cursor:pointer}
   @media(max-width:640px){ .logo span{display:none} .topbar{padding:10px 12px;margin:0 -12px 14px} header .tabs button{padding:7px 10px;font-size:13px} .themebtn{width:36px;height:36px} .hero{padding:20px} .hs b{font-size:22px} }
   @media(max-width:900px){
     .board{grid-template-columns:1fr}
@@ -268,6 +275,15 @@
     </section>
     <aside class="card readout" id="readout" aria-live="polite"></aside>
   </div>
+
+  <section class="card ov-card" id="mapCard">
+    <div class="chart-head"><span class="chart-title">Price across the state</span><span class="chart-sub" id="mapSub"></span></div>
+    <div class="mapwrap">
+      <div class="mapsvg"><svg id="nyMap" role="img" aria-label="Map of New York State with each grid zone's average price"></svg></div>
+      <div class="ranked"><div class="rk-h">Cheapest to priciest</div><div id="ranked"></div></div>
+    </div>
+    <p class="hint">Dots mark each zone's general area, not its exact borders. Tap a zone to see its price hour by hour under the chart above.</p>
+  </section>
 
   <section class="card ov-card">
     <div class="chart-head">
@@ -773,7 +789,7 @@ async function render(fast){
   const miss = monthsIn().filter(m => !LOADED[m]);
   if(miss.length){ await Promise.all(miss.map(loadMonth)); if(id !== RENDER_ID) return; }
   state.hover = null;
-  renderControls(); renderChips(); drawMain(); renderReadout(); renderTiles(); drawOverview(); renderNotable(); drawStrip(); renderEpaCard(); drawEpaChart();
+  renderControls(); renderChips(); drawMain(); renderReadout(); renderTiles(); drawOverview(); renderNotable(); drawStrip(); drawZoneMap(); renderEpaCard(); drawEpaChart();
   if(!fast) renderTable();
 }
 function stopPlay(){ if(state.playing){ clearInterval(state.playing); state.playing = null; $("play").setAttribute("aria-pressed","false"); $("play").innerHTML = "&#9654; Play"; } }
@@ -1233,6 +1249,47 @@ async function selectEpaMonth(m){
   drawEpaChart();
 }
 
+
+/* ---------- price map: average real-time price per zone over the chosen range ---------- */
+const NYMAP = {"w":750,"h":390,"poly":"16.7,253.5 269.7,253.5 282.9,265.2 291.0,294.1 308.2,303.4 354.2,331.5 352.5,340.1 347.3,354.9 345.6,361.1 351.4,364.3 362.3,363.5 382.4,361.1 405.4,354.9 434.2,345.5 462.9,335.4 471.0,326.0 451.4,329.2 428.4,333.8 405.4,334.6 382.4,338.5 365.2,341.6 362.3,335.4 367.5,331.5 375.5,308.9 377.3,249.6 390.5,195.0 389.9,152.1 382.4,128.7 385.3,97.5 385.9,18.7 304.8,19.5 273.2,31.2 244.4,58.5 221.4,78.0 212.8,89.7 221.4,105.3 218.5,132.6 204.2,140.4 175.4,153.7 140.9,155.2 89.1,148.2 56.9,155.2 57.5,167.7 64.4,184.9 54.6,200.5 31.6,222.3 16.7,232.4","zones":{"WEST":{"x":74.8,"y":218.4,"at":"below"},"GENESE":{"x":132.3,"y":187.2,"at":"below"},"CENTRL":{"x":218.5,"y":195.0,"at":"below"},"NORTH":{"x":313.4,"y":66.3,"at":"right"},"MHK VL":{"x":278.9,"y":152.1,"at":"above"},"CAPITL":{"x":350.8,"y":195.0,"at":"right"},"HUD VL":{"x":333.5,"y":273.0,"at":"left"},"MILLWD":{"x":359.4,"y":314.3,"at":"call","cy":257.4},"DUNWOD":{"x":356.5,"y":331.5,"at":"call","cy":283.1},"LONGIL":{"x":411.2,"y":344.0,"at":"call","cy":308.9},"N.Y.C.":{"x":349.6,"y":354.9,"at":"call","cy":334.6}},"colx":520.4,"head":234.0,"lakes":[["Lake Ontario",94.9,117.0,0],["Lake Erie",25.9,210.6,-38],["Atlantic Ocean",428.4,374.4,0]]};
+const ZONE_SHORT = {"N.Y.C.":"New York City", "LONGIL":"Long Island", "CAPITL":"Capital", "WEST":"West", "HUD VL":"Hudson Valley", "CENTRL":"Central", "GENESE":"Genesee", "NORTH":"North", "MHK VL":"Mohawk Valley", "MILLWD":"Millwood", "DUNWOD":"Dunwoodie"};
+function priceColor(t){ const a = [253,224,180], b = [180,52,10]; return `rgb(${a.map((v,i) => Math.round(v + (b[i]-v)*t)).join(",")})`; }
+async function drawZoneMap(){
+  const months = monthsIn(); await Promise.all(months.map(loadExtra));
+  const svg = $("nyMap"); if(!svg) return; svg.innerHTML = "";
+  const zl = EXTRA.zones || [], avg = {};
+  zl.forEach((z, zi) => { let s = 0, n = 0; for(let i = startIdx(); i <= state.end; i++){ const e = EXTRA[DAYS[i].d]; if(!e || !e.price) continue; e.price.forEach(row => { const v = row && row[zi]; if(v != null){ s += v; n++; } }); } if(n) avg[z] = s/n; });
+  const keys = Object.keys(avg).filter(z => NYMAP.zones[z]);
+  $("mapSub").textContent = keys.length ? `average real-time price ${state.days === 1 ? "on " + fmtDs(DAYS[state.end].d) : "over these " + state.days + " days"}, dollars per MWh` : "prices for this range are not available yet";
+  svg.setAttribute("viewBox", `0 0 ${NYMAP.w} ${NYMAP.h}`);
+  el("polygon", {points:NYMAP.poly, fill:cssv("--raise"), stroke:cssv("--axis"), "stroke-width":1.5, "stroke-linejoin":"round"}, svg);
+  NYMAP.lakes.forEach(([t,x,y,r]) => { const e = el("text", {x, y, "font-size":13, "font-style":"italic", fill:cssv("--ink3"), "text-anchor": r ? "middle" : "start", transform: r ? `rotate(${r} ${x} ${y})` : ""}, svg); e.textContent = t; });
+  $("ranked").innerHTML = "";
+  if(!keys.length) return;
+  const lo = Math.min(...keys.map(z => avg[z])), hi = Math.max(...keys.map(z => avg[z])), col = z => priceColor(hi > lo ? (avg[z]-lo)/(hi-lo) : .5);
+  const fmtP = v => `$${v >= 1000 ? n0(v) : v.toFixed(2)}`;
+  const pick = z => { STRIP.kind = "price"; STRIP.zone = z; $("stripZone").value = z; history.replaceState(null, "", mixHash()); drawStrip(); drawZoneMap(); $("strip").scrollIntoView({behavior:"smooth", block:"center"}); };
+  const head = el("text", {x:NYMAP.colx-8, y:NYMAP.head, "font-size":12, "font-weight":600, fill:cssv("--ink3")}, svg); head.textContent = "NEW YORK CITY AREA";
+  keys.forEach(z => { const g = NYMAP.zones[z], grp = el("g", {class:"zone", tabindex:0, role:"button", "aria-label":`${ZONE_SHORT[z]}, ${fmtP(avg[z])} per MWh`}, svg);
+    grp.addEventListener("click", () => pick(z)); grp.addEventListener("keydown", ev => { if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); pick(z); } });
+    const ink = cssv("--ink"), ink2 = cssv("--ink2");
+    if(g.at === "call"){
+      el("path", {d:`M${g.x},${g.y} L${NYMAP.colx-70},${g.cy-5} L${NYMAP.colx-8},${g.cy-5}`, fill:"none", stroke:cssv("--axis")}, grp);
+      const t = el("text", {x:NYMAP.colx, y:g.cy, "font-size":14, fill:ink}, grp); const a = el("tspan", {"font-weight":700}, t); a.textContent = fmtP(avg[z]); const b = el("tspan", {fill:ink2}, t); b.textContent = ` ${ZONE_SHORT[z]}`;
+    } else {
+      const [tx, ty, an] = g.at === "below" ? [g.x, g.y+28, "middle"] : g.at === "above" ? [g.x, g.y-28, "middle"] : g.at === "right" ? [g.x+16, g.y-2, "start"] : [g.x-16, g.y-2, "end"];
+      const a = el("text", {x:tx, y:ty, "text-anchor":an, "font-size":14, "font-weight":700, fill:ink}, grp); a.textContent = fmtP(avg[z]);
+      const b = el("text", {x:tx, y:ty+16, "text-anchor":an, "font-size":12, fill:ink2}, grp); b.textContent = ZONE_SHORT[z];
+    }
+    el("circle", {cx:g.x, cy:g.y, r: g.at === "call" ? 7 : 10, fill:col(z), stroke: z === STRIP.zone ? ink : cssv("--surface"), "stroke-width": z === STRIP.zone ? 2.5 : 2}, grp);
+  });
+  const rk = $("ranked");
+  [...keys].sort((a,b) => avg[a]-avg[b]).forEach(z => { const b = document.createElement("button"); b.type = "button"; b.className = "rk" + (z === STRIP.zone ? " sel" : "");
+    const nm = document.createElement("span"); nm.textContent = ZONE_SHORT[z]; const tr = document.createElement("span"); tr.className = "tr"; const fl = document.createElement("span"); fl.className = "fl"; fl.style.display = "block";
+    fl.style.width = `${Math.max(4, 100*avg[z]/hi)}%`; fl.style.background = col(z); tr.appendChild(fl); const v = document.createElement("b"); v.textContent = fmtP(avg[z]);
+    b.append(nm, tr, v); b.onclick = () => pick(z); rk.appendChild(b); });
+}
+
 /* ---------- notable days, found from the data ---------- */
 function notableDays(){
   const out = [], D = DAYS;
@@ -1268,7 +1325,7 @@ function renderNotable(){
   $("fcPrev").onclick = () => stepPast(-1); $("fcNext").onclick = () => stepPast(1);
   document.querySelectorAll("#stripKind button").forEach(b => b.onclick = () => { STRIP.kind = b.dataset.k; history.replaceState(null, "", mixHash()); drawStrip(); });
   const zs = $("stripZone"); Object.entries(ZONE_NAME).forEach(([k,v]) => { const o = document.createElement("option"); o.value = k; o.textContent = v; zs.appendChild(o); });
-  zs.value = STRIP.zone; zs.onchange = () => { STRIP.zone = zs.value; drawStrip(); };
+  zs.value = STRIP.zone; zs.onchange = () => { STRIP.zone = zs.value; drawStrip(); drawZoneMap(); };
   const tb = $("themeBtn"), setTb = () => tb.setAttribute("aria-label", document.documentElement.dataset.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"); setTb();
   tb.onclick = () => { const dark = document.documentElement.dataset.theme !== "dark"; if(dark) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
     try { localStorage.setItem("gp-theme", dark ? "dark" : "light"); } catch(e) {} setTb();
