@@ -15,14 +15,14 @@
     --nuclear:#663399; --hydro:#3366bb; --chpe:#0099cc; --wind:#22bbaa; --solar:#e8c800;
     --other:#a3a9b3; --imports:#cc6666; --gas:#ee9944;
     --clean:#0f766e; --accent:#0f5a55; --focus:#0f766e;
-    --pz-nyc:#111827; --pz-li:#e8590c; --pz-cap:#2563eb; --pz-west:#b8960b;
+    --pz-nyc:#0072b2; --pz-li:#c96a00; --pz-cap:#009e73; --pz-west:#a9568f;
     --shadow:0 1px 2px rgba(17,24,39,.05),0 1px 1px rgba(17,24,39,.03);
     --head:"Space Grotesk",Inter,system-ui,sans-serif;
   }
   [data-theme="dark"]{
     color-scheme: dark;
     --page:#0b0e14; --surface:#12161f; --raise:#1a2030; --hair:#262d3d; --axis:#3a4256;
-    --pz-nyc:#f3f4f6; --pz-li:#ff8a3d; --pz-cap:#6ea8ff; --pz-west:#e3c34a;
+    --pz-nyc:#3d97ee; --pz-li:#d4820f; --pz-cap:#1fa878; --pz-west:#c27ad2;
     --ink:#eef1f7; --ink2:#a3abbd; --ink3:#7a8296; --clean:#3fd0bd; --accent:#3fd0bd; --focus:#3fd0bd; --shadow:none;
   }
   *{box-sizing:border-box}
@@ -1017,6 +1017,8 @@ const LIVE_SRC = SRC.filter(s => s.k !== "solar");
 const ZONE_NAME = {"N.Y.C.":"New York City", "LONGIL":"Long Island", "CAPITL":"Capital (Albany)", "WEST":"West (Buffalo)", "HUD VL":"Hudson Valley", "CENTRL":"Central", "GENESE":"Genesee (Rochester)", "NORTH":"North", "MHK VL":"Mohawk Valley", "MILLWD":"Millwood", "DUNWOD":"Dunwoodie"};
 const PRICE_ZONES = [["N.Y.C.","--pz-nyc"], ["LONGIL","--pz-li"], ["CAPITL","--pz-cap"], ["WEST","--pz-west"]];
 const PZ_SHORT = {"N.Y.C.":"NYC", "LONGIL":"Long Island", "CAPITL":"Albany", "WEST":"Buffalo"};
+let PZ_ON = {"N.Y.C.":true, "LONGIL":true, "CAPITL":true, "WEST":true};
+try { const sv = JSON.parse(localStorage.getItem("gp-price-zones") || "null"); if(sv && Object.values(sv).some(Boolean)) PZ_ON = {...PZ_ON, ...sv}; } catch(e) {}
 const clock = m => { const h = Math.floor(m/60), mm = String(m%60).padStart(2,"0"); return `${h%12===0?12:h%12}:${mm} ${h<12?"AM":"PM"}`; };
 async function loadNow(){
   try {
@@ -1090,18 +1092,19 @@ function drawNowChart(){
 }
 function drawNowPrice(){
   const S = LIVE.data.series, svg = $("nowPrice"); svg.innerHTML = "";
+  const ZONES = PRICE_ZONES.filter(([z]) => PZ_ON[z]);
   const W = Math.max(300, svg.parentNode.clientWidth - 28), small = W < 560, H = small ? 200 : 230;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const L = small?34:46, R = small?76:96, T = 12, B = 26, ih = H-T-B;
-  const vals = S.flatMap(p => PRICE_ZONES.map(([z]) => p.price[z])).filter(v => v != null);
+  const vals = S.flatMap(p => ZONES.map(([z]) => p.price[z])).filter(v => v != null);
   const lo = Math.min(0, ...vals), hi = Math.max(...vals);
   const nt = niceTop((hi - lo)*1.08, 5), y0 = Math.floor(lo/nt.step)*nt.step, y1 = y0 + Math.ceil((hi*1.04 - y0)/nt.step)*nt.step;
   const y = v => T + ih*(1 - (v - y0)/(y1 - y0));
   for(let k = 0, v = y0; v <= y1 + 1e-6; k++, v = y0 + k*nt.step){ el("line", {x1:L, x2:W-R, y1:y(v), y2:y(v), stroke: cssv("--hair")}, svg); const t = el("text", {x:L-6, y:y(v)+4, "text-anchor":"end", class:"tick"}, svg); t.textContent = `$${+v.toFixed(0)}`; }
   const x = timeAxis(svg, W, H, L, R, T, B, small);
   const ends = [];
-  [...PRICE_ZONES].reverse().forEach(([z, c]) => { const zi = PRICE_ZONES.findIndex(q => q[0] === z); let d = "", last = null; S.forEach(p => { const v = p.price[z]; if(v != null){ d += `${d?"L":"M"}${x(p.m)},${y(v)}`; last = [x(p.m), y(v)]; } });
-    el("path", {d, fill:"none", stroke:cssv(c), "stroke-width": zi === 0 ? 2.5 : 1.8, "stroke-linejoin":"round"}, svg); if(last) ends.push({z, c, x:last[0], y:last[1]}); });
+  ZONES.forEach(([z, c]) => { let d = "", last = null; S.forEach(p => { const v = p.price[z]; if(v != null){ d += `${d?"L":"M"}${x(p.m)},${y(v)}`; last = [x(p.m), y(v)]; } });
+    el("path", {d, fill:"none", stroke:cssv(c), "stroke-width": 2, "stroke-linejoin":"round"}, svg); if(last) ends.push({z, c, x:last[0], y:last[1]}); });
   // name each line at its right end, nudged apart so labels never overlap
   ends.sort((a,b) => a.y - b.y).forEach((e,i,a) => { if(i && e.y - a[i-1].ly < 15) e.ly = a[i-1].ly + 15; else e.ly = e.y; });
   ends.forEach(e => { const lx = W - R + 8; el("line", {x1:e.x, y1:e.y, x2:lx-2, y2:e.ly, stroke:cssv(e.c), "stroke-width":1, opacity:.6}, svg);
@@ -1112,11 +1115,16 @@ function drawNowPrice(){
     let i = 0; S.forEach((p,k) => { if(Math.abs(p.m - m) < Math.abs(S[i].m - m)) i = k; }); const p = S[i];
     cross.setAttribute("x1", x(p.m)); cross.setAttribute("x2", x(p.m)); cross.setAttribute("opacity", .5);
     const sc = $("nowPriceScrub"); sc.textContent = clock(p.m);
-    PRICE_ZONES.forEach(([z]) => { sc.appendChild(document.createTextNode(`  ·  ${ZONE_NAME[z]} `)); const bb = document.createElement("b"); bb.textContent = p.price[z] != null ? `$${p.price[z].toFixed(2)}` : "n/a"; sc.appendChild(bb); }); };
+    ZONES.forEach(([z]) => { sc.appendChild(document.createTextNode(`  ·  ${PZ_SHORT[z]} `)); const bb = document.createElement("b"); bb.textContent = p.price[z] != null ? `$${p.price[z].toFixed(2)}` : "n/a"; sc.appendChild(bb); }); };
   hit.addEventListener("pointermove", show); hit.addEventListener("pointerdown", show);
-  const lg = $("nowPriceLegend"); lg.innerHTML = "";
-  PRICE_ZONES.forEach(([z, c]) => { const s = document.createElement("span"); const i = document.createElement("i"); i.className = "ln"; i.style.borderColor = cssv(c); s.append(i, document.createTextNode(ZONE_NAME[z])); lg.appendChild(s); });
+  const lg = $("nowPriceLegend"); lg.innerHTML = ""; lg.classList.add("chips");
+  PRICE_ZONES.forEach(([z, c]) => { const btn = document.createElement("button"); btn.type = "button"; btn.className = "chip"; btn.setAttribute("aria-pressed", PZ_ON[z]);
+    const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = cssv(c); btn.append(sw, document.createTextNode(ZONE_NAME[z]));
+    btn.title = "Tap to show or hide this zone";
+    btn.onclick = () => { PZ_ON[z] = !PZ_ON[z]; if(!Object.values(PZ_ON).some(Boolean)) PZ_ON[z] = true; try { localStorage.setItem("gp-price-zones", JSON.stringify(PZ_ON)); } catch(e) {} drawNowPrice(); };
+    lg.appendChild(btn); });
 }
+
 function renderNowLines(){
   const p = LIVE.data.series[LIVE.data.series.length-1], box = $("nowLines"); box.innerHTML = "";
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; };
