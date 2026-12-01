@@ -180,6 +180,14 @@
   .rk .tr{height:10px;border-radius:5px;background:var(--raise)} .rk .fl{height:10px;border-radius:5px}
   .rk b{text-align:right;font-variant-numeric:tabular-nums} .rk.sel span:first-child{font-weight:700}
   #nyMap .zone{cursor:pointer}
+  .score-card{margin-bottom:12px}
+  .ts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:10px}
+  .ts{background:var(--raise);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+  .ts h4{margin:0;font-size:13px;font-weight:600;color:var(--ink2)}
+  .ts-row{display:grid;grid-template-columns:110px minmax(0,1fr) 58px;gap:10px;align-items:center;font-size:13.5px}
+  .ts-row b{text-align:right;font-family:var(--head);font-size:18px;font-variant-numeric:tabular-nums}
+  .ts-bar{height:10px;border-radius:5px;background:var(--surface)} .ts-bar span{display:block;height:10px;border-radius:5px}
+  .ts-win{font-size:12.5px;color:var(--clean);font-weight:600}
   .bnet{display:flex;flex-direction:column;gap:2px;margin:6px 0 14px} .bnet b{font-family:var(--head);font-size:30px;font-weight:700;font-variant-numeric:tabular-nums} .bnet span{font-size:13px;color:var(--ink2)}
   .bl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:center;padding:6px 0;font-size:13px}
   .bl .bl-tr{grid-column:1 / -1}
@@ -222,6 +230,11 @@
     <h2 class="fc-head" id="nowHead"></h2>
   </section>
   <div class="tiles" id="nowTiles"></div>
+  <section class="card score-card" id="todayScore" hidden>
+    <div class="chart-head"><span class="chart-title">How our forecast is doing today</span><span class="chart-sub" id="tsSub"></span></div>
+    <div class="ts-grid" id="tsGrid"></div>
+    <p class="hint" id="tsNote"></p>
+  </section>
   <div class="board">
     <section class="card">
       <div class="chart-head"><span class="chart-title">Today so far</span><span class="chart-sub">where the power is coming from, every 5 minutes</span></div>
@@ -429,6 +442,7 @@ const $ = id => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
 const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], DOWL = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MONL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const dobj = d => { const [y,m,dd] = d.split("-").map(Number); return new Date(Date.UTC(y,m-1,dd)); };
 const fmtD = (d, withDow) => { const o = dobj(d); return `${withDow?DOW[o.getUTCDay()]+" ":""}${MON[o.getUTCMonth()]} ${o.getUTCDate()}, ${o.getUTCFullYear()}`; };
 const fmtDs = d => { const o = dobj(d); return `${MON[o.getUTCMonth()]} ${o.getUTCDate()}`; };
@@ -1034,7 +1048,7 @@ function renderNow(){
   const p = S[S.length-1], sup = liveSupply(p) || 1;
   const clean = ["nuclear","hydro","wind","chpe"].reduce((a,k) => a + p[k], 0);
   const top = [...LIVE_SRC].sort((a,b) => p[b.k] - p[a.k])[0];
-  $("nowKicker").textContent = `Right now · ${clock(D.asof)} · refreshes every 5 minutes`;
+  const dd = dobj(D.date); $("nowKicker").textContent = `${DOWL[dd.getUTCDay()]}, ${MONL[dd.getUTCMonth()]} ${dd.getUTCDate()}, ${dd.getUTCFullYear()} · updated ${clock(D.asof)} · refreshes every 5 minutes`;
   const head = $("nowHead"); head.textContent = "New York is using ";
   const b1 = document.createElement("b"); b1.textContent = `${gwv(p.load)} GW`; head.append(b1);
   head.append(document.createTextNode(`. ${Math.round(100*clean/sup)}% of it is carbon-free, and ${top.name.toLowerCase()} is the biggest source at ${Math.round(100*p[top.k]/sup)}%.`));
@@ -1051,6 +1065,7 @@ function renderNow(){
   LIVE_SRC.forEach(s => { const sp = document.createElement("span"); const i = document.createElement("i"); i.style.background = COL[s.k]; sp.append(i, document.createTextNode(s.name)); lg.appendChild(sp); });
   const fsp = document.createElement("span"); const fi = document.createElement("i"); fi.style.cssText = `background:none;border-top:2px dashed ${cssv("--ink")};height:0;width:16px;border-radius:0`; fsp.append(fi, document.createTextNode("Grid operator's demand forecast")); lg.appendChild(fsp);
   drawNowChart(); drawNowPrice(); renderNowLines();
+  todayForecast().then(t => { if(!t) return; if(!lg.querySelector(".ours-lg")){ const os = document.createElement("span"); os.className = "ours-lg"; const oi = document.createElement("i"); oi.style.cssText = `background:none;border-top:2.5px solid ${cssv("--ink")};height:0;width:16px;border-radius:0`; os.append(oi, document.createTextNode("Our forecast (made yesterday)")); lg.appendChild(os); } drawNowChart(); renderTodayScore(); });
 }
 function timeAxis(svg, W, H, L, R, T, B, small){
   const iw = W-L-R, x = m => L + iw*m/1440;
@@ -1077,6 +1092,8 @@ function drawNowChart(){
   });
   let d = ""; D.operator.state.forEach((v,h) => { if(v != null) d += `${d?"L":"M"}${x(h*60+30)},${y(v)}`; });
   if(d) el("path", {d, fill:"none", stroke:cssv("--ink"), "stroke-width":1.8, "stroke-dasharray":"6 5", opacity:.85}, svg);
+  const TF = LIVE.todayFc && LIVE.todayFc.date === D.date ? LIVE.todayFc : null;
+  if(TF){ let d2 = ""; TF.model.load.forEach((v,h) => { if(v != null) d2 += `${d2?"L":"M"}${x(h*60+30)},${y(v)}`; }); if(d2) el("path", {d:d2, fill:"none", stroke:cssv("--ink"), "stroke-width":2.5, "stroke-linejoin":"round"}, svg); }
   const nx = x(D.asof);
   el("line", {x1:nx, x2:nx, y1:T, y2:T+ih, stroke:cssv("--chpe"), "stroke-width":1.5}, svg);
   const nt2 = el("text", {x:Math.min(nx+6, W-R-30), y:T+12, class:"tick", fill:cssv("--chpe")}, svg); nt2.textContent = "now"; nt2.style.fill = cssv("--chpe");
@@ -1125,6 +1142,38 @@ function drawNowPrice(){
     lg.appendChild(btn); });
 }
 
+
+/* ---------- today's forecast, scored live against what has happened so far ---------- */
+async function todayForecast(){
+  const D = LIVE.data; if(!D) return null;
+  if(LIVE.todayFc && LIVE.todayFc.date === D.date) return LIVE.todayFc;
+  try { const f = FC.data || (FC.data = await fetch("forecast.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null));
+    const e = f && (f.history || []).find(x => x.date === D.date && x.model && x.model.load); LIVE.todayFc = e || null; } catch(err) { LIVE.todayFc = null; }
+  return LIVE.todayFc;
+}
+function renderTodayScore(){
+  const D = LIVE.data, TF = LIVE.todayFc, card = $("todayScore"); if(!D || !TF || TF.date !== D.date){ card.hidden = true; return; }
+  const hours = {}; D.series.forEach(p => { const h = Math.floor(p.m/60); (hours[h] = hours[h] || []).push(p); });
+  const done = Object.keys(hours).map(Number).filter(h => hours[h].length >= 11 && (h+1)*60 <= D.asof + 5).sort((a,b) => a-b);
+  if(done.length < 2){ card.hidden = true; return; }
+  const opF = TF.operator && TF.operator.load ? TF.operator : {load: D.operator.state, nyc: D.operator.nyc};
+  const avg = (h, k) => hours[h].reduce((a,p) => a + p[k], 0)/hours[h].length;
+  const err = (area, live, fc) => { let s = 0, n = 0; done.forEach(h => { const a = avg(h, live), f = fc[area] && fc[area][h]; if(f != null && a){ s += Math.abs(f-a)/a; n++; } }); return n ? 100*s/n : null; };
+  card.hidden = false;
+  $("tsSub").textContent = `average miss per hour, ${done.length} finished hours (midnight to ${clock((done[done.length-1]+1)*60)})`;
+  const g = $("tsGrid"); g.innerHTML = "";
+  [["Statewide", "load", "load"], ["New York City", "nyc", "nyc"]].forEach(([nm, area, live]) => {
+    const ours = err(area, live, TF.model), op = err(area, live, opF); if(ours == null) return;
+    const box = document.createElement("div"); box.className = "ts"; const h4 = document.createElement("h4"); h4.textContent = nm; box.appendChild(h4);
+    const mx = Math.max(ours, op || 0, 1);
+    [["Our forecast", ours, cssv("--clean")], ["Grid operator", op, cssv("--axis")]].forEach(([k, v, c]) => { if(v == null) return;
+      const r = document.createElement("div"); r.className = "ts-row"; const a = document.createElement("span"); a.textContent = k;
+      const bar = document.createElement("span"); bar.className = "ts-bar"; const f = document.createElement("span"); f.style.width = `${Math.max(3, 100*v/mx)}%`; f.style.background = c; bar.appendChild(f);
+      const b = document.createElement("b"); b.textContent = `${v.toFixed(1)}%`; r.append(a, bar, b); box.appendChild(r); });
+    if(op != null){ const w = document.createElement("span"); w.className = "ts-win"; w.textContent = Math.abs(ours-op) < 0.15 ? "About even so far" : ours < op ? "Ours is closer so far" : "The grid operator is closer so far"; if(ours >= op && Math.abs(ours-op) >= 0.15) w.style.color = cssv("--ink2"); box.appendChild(w); }
+    g.appendChild(box); });
+  $("tsNote").textContent = `Shorter bar is better. Our forecast was locked ${TF.issued ? "at " + new Date(TF.issued).toLocaleString("en-US", {timeZone:"America/New_York", weekday:"short", hour:"numeric", minute:"2-digit"}) : "yesterday"} and cannot change. The final grade for the full day is saved tomorrow morning in the Forecast tab's track record.`;
+}
 function renderNowLines(){
   const p = LIVE.data.series[LIVE.data.series.length-1], box = $("nowLines"); box.innerHTML = "";
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; };

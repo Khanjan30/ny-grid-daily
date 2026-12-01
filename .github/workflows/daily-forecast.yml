@@ -3,6 +3,8 @@ name: Daily demand forecast
 on:
   schedule:
     - cron: "17 14 * * *"   # about 9 AM New York time, after yesterday's grid data is final
+    - cron: "47 19 * * *"   # backup, about 2:45 PM New York time: GitHub sometimes skips a scheduled run.
+                            # Safe to run twice: a forecast that is already saved is locked and never replaced.
   push:
     branches: [main]
     paths: ["forecast/*.py", "forecast/model_config.json", ".github/workflows/daily-forecast.yml"]
