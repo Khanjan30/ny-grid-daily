@@ -16,14 +16,14 @@
     --other:#a3a9b3; --imports:#cc6666; --gas:#ee9944;
     --clean:#0f766e; --accent:#0f5a55; --focus:#0f766e;
     --pz-nyc:#0072b2; --pz-li:#c96a00; --pz-cap:#009e73; --pz-west:#a9568f;
-    --shadow:0 1px 2px rgba(17,24,39,.05),0 1px 1px rgba(17,24,39,.03);
+    --warn-ink:#b45309; --shadow:0 1px 2px rgba(17,24,39,.05),0 1px 1px rgba(17,24,39,.03);
     --head:"Space Grotesk",Inter,system-ui,sans-serif;
   }
   [data-theme="dark"]{
     color-scheme: dark;
     --page:#0b0e14; --surface:#12161f; --raise:#1a2030; --hair:#262d3d; --axis:#3a4256;
     --pz-nyc:#3d97ee; --pz-li:#d4820f; --pz-cap:#1fa878; --pz-west:#c27ad2;
-    --ink:#eef1f7; --ink2:#a3abbd; --ink3:#7a8296; --clean:#3fd0bd; --accent:#3fd0bd; --focus:#3fd0bd; --shadow:none;
+    --ink:#eef1f7; --ink2:#a3abbd; --ink3:#7a8296; --clean:#3fd0bd; --warn-ink:#f2a65a; --accent:#3fd0bd; --focus:#3fd0bd; --shadow:none;
   }
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--page);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
@@ -45,13 +45,31 @@
   button:focus-visible,input:focus-visible,.chip:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
   .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 12px}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .kpi{background:var(--surface);box-shadow:var(--shadow);border:1px solid var(--hair);border-radius:14px;padding:12px 14px 8px;min-width:0;position:relative}
+  [data-theme="dark"] .kpi{border-color:var(--hair)}
+  .kpi-k{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2);font-weight:600}
+  .kpi-v{font-family:var(--head);font-size:27px;font-weight:700;letter-spacing:-.02em;margin:3px 0 4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .kpi-v small{font-size:14px;font-weight:600;color:var(--ink2);margin-left:3px}
+  .kpi-d{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--ink3)}
+  .pill{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--raise);color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .pill.good{background:color-mix(in srgb,var(--clean) 14%,transparent);color:var(--clean)}
+  .pill.bad{background:color-mix(in srgb,var(--gas) 18%,transparent);color:var(--warn-ink)}
+  .spark{display:block;width:100%;height:30px;margin-top:6px;overflow:visible}
+  .info{flex:none;width:16px;height:16px;border-radius:50%;border:1px solid var(--axis);color:var(--ink3);font:700 10px/14px Inter,system-ui,sans-serif;background:none;cursor:pointer;padding:0;text-align:center;font-style:italic}
+  .info:hover,.info[aria-expanded="true"]{border-color:var(--ink2);color:var(--ink)}
+  .tip{position:absolute;z-index:30;left:10px;right:10px;margin-top:6px;max-width:340px;background:var(--ink);color:var(--surface);font-size:12.5px;line-height:1.45;padding:9px 11px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);font-weight:500;font-family:Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:normal}
+  .chart-title .info,.sb-k .info{margin-left:6px;vertical-align:2px}
+  .chart-head .info{margin-left:-4px}
   .tile{background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:12px 14px;min-width:0}
   .tile .k{font-size:12px;color:var(--ink2);font-weight:600}
   .tile .v{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:3px 0 1px}
   .tile .s{font-size:12.5px;color:var(--ink3)}
 
   .board{display:grid;grid-template-columns:1fr 270px;gap:12px}
-  .card{background:var(--surface);border:1px solid var(--hair);border-radius:16px;padding:14px}
+  .card{background:var(--surface);border:1px solid var(--hair);border-radius:16px;padding:14px;position:relative}
+  .fc-hero,.hero{position:relative}
   .chart-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
   .chart-title{font-weight:700;font-size:15px}
   .chart-sub{color:var(--ink3);font-size:12.5px}
@@ -241,9 +259,10 @@
     <h2 class="fc-head" id="nowHead"></h2>
     <p class="hero-p" id="nowSub" style="margin-top:6px"></p>
   </section>
+  <div class="kpis" id="nowKpis"></div>
   <section class="card score-card" id="todayScore" hidden>
     <div class="sb">
-      <div class="sb-t"><span class="sb-k">Forecast race today</span><span class="sb-s" id="tsSub"></span></div>
+      <div class="sb-t"><span class="sb-k"><span id="sbTitle">Forecast race today</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Our forecast for today was locked last evening and cannot be changed. After each finished hour we compare both forecasts with what New York really used. The number is the average miss in percent, so lower wins.">i</button></span><span class="sb-s" id="tsSub"></span></div>
       <div class="sb-v"><span class="sb-n" id="sbOurs"></span><span class="sb-l">Our forecast</span></div>
       <span class="sb-vs">vs</span>
       <div class="sb-v"><span class="sb-n sb-op" id="sbOp"></span><span class="sb-l">Grid operator</span></div>
@@ -251,18 +270,17 @@
   </section>
   <div>
     <section class="card">
-      <div class="chart-head"><span class="chart-title">Today so far</span></div>
+      <div class="chart-head"><span class="chart-title" id="nowTitle">Today so far</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Each color is one source of power, stacked to show the total New York is using. The dashed line is what the grid operator expected. Tap or drag across the chart to see any moment.">i</button><span class="chart-sub">since midnight</span></div>
       <div class="legend" id="nowLegend"></div>
       <div class="scrub" id="nowScrub"></div>
       <svg id="nowChart" class="fcsvg" role="img" aria-label="Today's power mix so far"></svg>
     </section>
   </div>
   <details class="more" id="moreNow">
-    <summary>See more: prices, power lines and the numbers right now</summary>
-  <div class="tiles" id="nowTiles"></div>
+    <summary>See more: prices and power at the border</summary>
     <section class="card" id="nowLines"></section>
   <section class="card">
-    <div class="chart-head"><span class="chart-title">Price today</span><span class="chart-sub">$ per MWh</span></div>
+    <div class="chart-head"><span class="chart-title" id="nowPriceTitle">Price today</span><span class="chart-sub">$ per MWh</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Wholesale price of electricity in dollars per megawatt-hour, every 5 minutes. It is not your bill, but it moves your bill over time. Use the buttons to show or hide each area.">i</button></div>
     <div class="legend2" id="nowPriceLegend"></div>
     <div class="scrub" id="nowPriceScrub"></div>
     <svg id="nowPrice" class="fcsvg" role="img" aria-label="Today's electricity price by zone"></svg>
@@ -302,7 +320,7 @@
   <div class="board">
     <section class="card">
       <div class="chart-head">
-        <span class="chart-title" id="mainTitle">Where the power came from</span>
+        <span class="chart-title" id="mainTitle">Where the power came from</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Every hour of power supplied to New York, split by source. Clean sources sit at the bottom. The black line is total demand. Drag along the strip below to pick dates.">i</button>
         <span class="chart-sub" id="mainSub"></span>
       </div>
       <div class="chips" id="chips"></div>
@@ -327,7 +345,7 @@
   </section>
 
   <section class="card ov-card" id="yoyCard">
-    <div class="chart-head"><span class="chart-title" id="yoyTitle">Is New York getting cleaner?</span><span class="chart-sub">carbon-free share by month</span></div>
+    <div class="chart-head"><span class="chart-title" id="yoyTitle">Is New York getting cleaner?</span><span class="chart-sub">carbon-free share by month</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Share of power from sources with no smokestack: nuclear, hydro, wind, solar and the Québec cable. One line per year, so you can compare the same month.">i</button></div>
     <div class="hero-stats" id="yoyStats" style="margin:8px 0 6px"></div>
     <div class="legend2" id="yoyLegend"></div>
     <div class="scrub" id="yoyScrub"></div>
@@ -337,7 +355,7 @@
   <details class="more" id="moreMix">
     <summary>See more: prices by zone, two-year browser and our carbon check</summary>
   <section class="card ov-card" id="mapCard">
-    <div class="chart-head"><span class="chart-title" id="mapTitle">Price across the state</span><span class="chart-sub" id="mapSub"></span></div>
+    <div class="chart-head"><span class="chart-title" id="mapTitle">Price across the state</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Average wholesale price in each of New York's 11 pricing areas for the chosen dates. Prices are higher where power lines into the area are crowded, which is why New York City and Long Island usually cost more.">i</button><span class="chart-sub" id="mapSub"></span></div>
     <div class="mapwrap">
       <div class="mapsvg"><svg id="nyMap" role="img" aria-label="Map of New York State with each grid zone's average price"></svg></div>
       <div class="ranked"><div class="rk-h">Cheapest to priciest</div><div id="ranked"></div></div>
@@ -358,7 +376,7 @@
 
   <section class="card ov-card" id="epaCard" hidden>
     <div class="chart-head">
-      <span class="chart-title" id="epaTitle">Checking our carbon numbers</span>
+      <span class="chart-title" id="epaTitle">Checking our carbon numbers</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Our carbon numbers are estimates built from the fuel mix. The Environmental Protection Agency measures real smokestack emissions at every power plant. This chart compares the two so you can see how close we are.">i</button>
       <span class="chart-sub">Carbon from New York power plants each month, thousand tonnes of CO2</span>
     </div>
     <p class="lead" id="epaLead"></p>
@@ -385,7 +403,7 @@
   </section>
   <div class="board">
     <section class="card">
-      <div class="chart-head"><span class="chart-title">Tomorrow, hour by hour</span><span class="chart-sub">gigawatts drawn from the grid</span></div>
+      <div class="chart-head"><span class="chart-title">Tomorrow, hour by hour</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Our prediction of how much power New York will use each hour tomorrow. It is saved before the day starts and can never be changed, so it can be graded honestly.">i</button><span class="chart-sub">gigawatts drawn from the grid</span></div>
       <div class="legend2"><span><i class="ln ours"></i>Our forecast</span><span><i class="ln op"></i>Grid operator's forecast</span></div>
       <div class="scrub" id="fcScrub"></div>
       <svg id="fcChart" class="fcsvg" role="img" aria-label="Tomorrow's hourly demand forecast"></svg>
@@ -399,7 +417,7 @@
 
   <div class="board" style="margin-top:12px">
     <section class="card">
-      <div class="chart-head"><span class="chart-title">How did we do?</span><span class="chart-sub" id="fcPastSub"></span><span class="spacer"></span>
+      <div class="chart-head"><span class="chart-title">How did we do?</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="A past day: our saved forecast and the grid operator's forecast against what New York actually used. Use the arrows to move between days.">i</button><span class="chart-sub" id="fcPastSub"></span><span class="spacer"></span>
         <button class="btn" id="fcPrev" aria-label="Earlier day">&#8592;</button><button class="btn" id="fcNext" aria-label="Later day">&#8594;</button></div>
       <div class="legend2"><span><i class="ln act"></i>What actually happened</span><span><i class="ln ours"></i>Our forecast</span><span><i class="ln op"></i>Grid operator</span></div>
       <div class="scrub" id="fcPastScrub"></div>
@@ -409,9 +427,9 @@
   </div>
 
   <section class="card" style="margin-top:12px">
-    <div class="chart-head"><span class="chart-title">Track record</span><span class="chart-sub">daily miss, lower is better</span></div>
+    <div class="chart-head"><span class="chart-title">Track record</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Each point is one day's average miss in percent. Lower means closer to what really happened.">i</button><span class="chart-sub">daily miss, lower is better</span></div>
     <div class="legend2"><span><i class="sq ours"></i>Our forecast</span><span><i class="dot op"></i>Grid operator</span><span><i class="sq bt"></i>Test run on past data (before going live)</span></div>
-    <div class="tiles" id="fcTiles" style="margin:10px 0"></div>
+    <div class="kpis" id="fcTiles" style="margin:10px 0 14px"></div>
     <svg id="fcTrack" class="fcsvg" role="img" aria-label="Daily forecast error over time"></svg>
   </section>
 
@@ -988,11 +1006,23 @@ function renderTrack(){
   const withOp = H.filter(h => h.score.operator);
   const wins = withOp.filter(h => h.score.model[a].mape < h.score.operator[a].mape).length;
   const fmtp = v => v == null ? "n/a" : `${v.toFixed(1)}%`;
+  const ours = avg(withOp, "model"), opE = avg(withOp, "operator"), seq = rows => rows.map((h,i) => [i, h.score.model[a] && h.score.model[a].mape]);
+  const opSeq = withOp.map((h,i) => [i, h.score.operator[a].mape]);
   tiles.append(
-    tile("Our average error, live", live.length ? fmtp(avg(live, "model")) : "Starts soon", live.length ? `${live.length} live day${live.length>1?"s":""} so far` : "Live scoring begins once the first forecast day ends"),
-    tile("Our average error, test run", fmtp(avg(bt, "model")), `${bt.length} past days, model trained only on earlier data`),
-    tile("Grid operator's average error", fmtp(avg(withOp, "operator")), "Same days"),
-    tile("Days we beat the operator", withOp.length ? `${wins} of ${withOp.length}` : "n/a", withOp.length ? `${Math.round(100*wins/withOp.length)}% of days` : "")
+    kpi({label:"Our miss, live days", value: live.length ? fmtp(avg(live, "model")) : "Soon", pill: live.length ? `${live.length} day${live.length>1?"s":""}` : null,
+      ctx: live.length ? "locked the day before" : "first live day is being scored",
+      info:"Average gap between our saved forecast and what New York actually used, on days forecast for real. Lower is better.",
+      spark: live.length > 1 ? spark(seq(live), cssv("--clean"), null, live.length - 1) : null}),
+    kpi({label:"Our miss, test run", value: fmtp(avg(bt, "model")), pill:`${bt.length} days`, ctx:"past days, no peeking",
+      info:"We replayed past days, training the model only on data from before each day. This shows how it would have done if it had been running then.",
+      spark: spark(seq(bt), cssv("--clean"), null, Math.max(1, bt.length - 1))}),
+    kpi({label:"Grid operator's miss", value: fmtp(opE), pill: ours != null && opE != null ? `${ours < opE ? "▼" : "▲"} ours ${Math.abs(ours - opE).toFixed(1)} pts ${ours < opE ? "lower" : "higher"}` : null,
+      tone: ours != null && opE != null ? (ours < opE ? "good" : "bad") : "", ctx: "same days",
+      info:"The grid operator publishes its own day-ahead forecast. We grade it the same way on the same days so the comparison is fair.",
+      spark: spark(opSeq, cssv("--ink3"), null, Math.max(1, opSeq.length - 1))}),
+    kpi({label:"Days we beat the operator", value: withOp.length ? `${wins}` : "n/a", unit: withOp.length ? ` of ${withOp.length}` : "",
+      pill: withOp.length ? `${Math.round(100*wins/withOp.length)}%` : null, tone: withOp.length ? (wins*2 >= withOp.length ? "good" : "bad") : "", ctx:"of days",
+      info:"Days where our average miss was smaller than the grid operator's."})
   );
   const svg = $("fcTrack"); svg.innerHTML = "";
   const W = Math.max(300, svg.parentNode.clientWidth - 28), small = W < 560, Ht = small ? 170 : 200;
@@ -1074,6 +1104,47 @@ async function loadNow(){
 }
 function startLive(){ loadNow(); clearInterval(LIVE.timer); LIVE.timer = setInterval(() => { if(!$("tabNow").hidden) loadNow(); }, 5*60*1000); }
 function liveSupply(p){ return LIVE_SRC.reduce((a,s) => a + (p[s.k] || 0), 0); }
+
+/* ---------- metric cards, sparklines and info tips ---------- */
+function infoBtn(text){ const b = document.createElement("button"); b.type = "button"; b.className = "info"; b.textContent = "i"; b.setAttribute("aria-label", "What does this mean?"); b.setAttribute("aria-expanded", "false"); b.dataset.tip = text; return b; }
+function closeTip(){ const t = document.querySelector(".tip"); if(t){ t._btn.setAttribute("aria-expanded", "false"); t.remove(); } return t; }
+document.addEventListener("click", e => {
+  const b = e.target.closest(".info"), open = document.querySelector(".tip"), same = open && open._btn === b;
+  if(e.target.closest(".tip")) return;
+  closeTip(); if(!b || same) return;
+  e.preventDefault(); e.stopPropagation();
+  const host = b.closest(".kpi,.card,.fc-hero,.hero") || document.body, t = document.createElement("div");
+  t.className = "tip"; t.setAttribute("role", "note"); t.textContent = b.dataset.tip; t._btn = b;
+  t.style.top = `${b.getBoundingClientRect().bottom - host.getBoundingClientRect().top + 2}px`;
+  host.appendChild(t); b.setAttribute("aria-expanded", "true");
+});
+document.addEventListener("keydown", e => { if(e.key === "Escape") closeTip(); });
+function spark(pts, color, ref, xmax){
+  // pts: [[minuteOfDay, value]], ref: optional [[minute, value]] drawn dashed across the whole day
+  const svg = el("svg", {class:"spark", viewBox:"0 0 100 30", preserveAspectRatio:"none", "aria-hidden":"true"});
+  const all = pts.concat(ref || []).map(p => p[1]).filter(v => v != null && isFinite(v)); if(all.length < 2) return svg;
+  let lo = Math.min(...all), hi = Math.max(...all); if(hi - lo < 1e-9){ hi += 1; lo -= 1; }
+  const X = m => 100*m/(xmax || 1440), Y = v => 27 - 24*(v - lo)/(hi - lo);
+  const d = a => a.filter(p => p[1] != null && isFinite(p[1])).map((p,i) => `${i?"L":"M"}${X(p[0]).toFixed(2)},${Y(p[1]).toFixed(2)}`).join("");
+  if(ref && ref.length) el("path", {d:d(ref), fill:"none", stroke:cssv("--ink3"), "stroke-width":1, "stroke-dasharray":"3 3", "vector-effect":"non-scaling-stroke", opacity:.7}, svg);
+  const v = pts.filter(p => p[1] != null && isFinite(p[1]));
+  el("path", {d:`${d(v)}L${X(v[v.length-1][0]).toFixed(2)},30L${X(v[0][0]).toFixed(2)},30Z`, fill:color, opacity:.12, stroke:"none"}, svg);
+  el("path", {d:d(v), fill:"none", stroke:color, "stroke-width":1.8, "stroke-linejoin":"round", "vector-effect":"non-scaling-stroke"}, svg);
+  return svg;
+}
+function kpi(o){
+  const c = document.createElement("div"); c.className = "kpi";
+  const k = document.createElement("div"); k.className = "kpi-k"; k.append(o.label); if(o.info) k.appendChild(infoBtn(o.info));
+  const v = document.createElement("div"); v.className = "kpi-v"; v.append(o.value); if(o.unit){ const u = document.createElement("small"); u.textContent = o.unit; v.appendChild(u); }
+  c.append(k, v);
+  if(o.pill || o.ctx){ const d = document.createElement("div"); d.className = "kpi-d";
+    if(o.pill){ const p = document.createElement("span"); p.className = `pill ${o.tone || ""}`; p.textContent = o.pill; d.appendChild(p); }
+    if(o.ctx){ const x = document.createElement("span"); x.textContent = o.ctx; d.appendChild(x); }
+    c.appendChild(d); }
+  if(o.spark) c.appendChild(o.spark);
+  return c;
+}
+const arrow = x => x > 0 ? "▲" : x < 0 ? "▼" : "";
 function renderNow(){
   const D = LIVE.data, S = D.series; if(!S || !S.length){ $("nowHead").textContent = "No live data yet today."; return; }
   const p = S[S.length-1], sup = liveSupply(p) || 1;
@@ -1083,15 +1154,43 @@ function renderNow(){
   const h = Math.floor(D.asof/60), op = D.operator.state[h];
   const head = $("nowHead"); head.textContent = "Right now New York is ";
   const b1 = document.createElement("b"); b1.textContent = `${Math.round(100*clean/sup)}% carbon-free`; head.append(b1, ".");
-  $("nowSub").textContent = `Using ${gwv(p.load)} GW · ${top.name} ${Math.round(100*p[top.k]/sup)}%`;
-  const tiles = $("nowTiles"); tiles.innerHTML = "";
-  const nycP = p.price["N.Y.C."], nycC = p.co2["N.Y.C."];
-  tiles.append(
-    tile("Demand now", `${gwv(p.load)} GW`, op ? `${Math.abs(Math.round(100*(p.load-op)/op))}% ${p.load >= op ? "above" : "below"} the grid operator's forecast for this hour` : "Statewide, drawn from the grid"),
-    tile("Carbon-free now", `${Math.round(100*clean/sup)}%`, `Gas ${Math.round(100*p.gas/sup)}% · imports ${Math.round(100*p.imports/sup)}%`),
-    tile("NYC price now", nycP != null ? `$${nycP.toFixed(0)}/MWh` : "n/a", nycC != null ? `Each extra unit of power adds ${nycC.toFixed(2)} t of CO2 per MWh` : ""),
-    tile("Québec cable now", `${n0(p.chpe)} MW`, p.chpe >= 1240 ? "Running at its full 1,250 MW" : p.chpe > 0 ? `${Math.round(100*p.chpe/1250)}% of its 1,250 MW capacity` : "Not delivering right now")
+  const S2 = S.filter(q => liveSupply(q) > 0), share = q => 100*["nuclear","hydro","wind","chpe"].reduce((a,k) => a + q[k], 0)/liveSupply(q);
+  const cfNow = 100*clean/sup, cfAvg = S2.reduce((a,q) => a + share(q), 0)/(S2.length || 1);
+  const nyc = q => q.price && q.price["N.Y.C."], nycP = nyc(p), pv = S.map(nyc).filter(v => v != null), nycAvg = pv.reduce((a,v) => a + v, 0)/(pv.length || 1);
+  const border = q => ["chpe","massena","ne","pjm","ontario"].reduce((a,k) => a + (q[k] || 0), 0), net = border(p);
+  const opDev = op ? 100*(p.load - op)/op : null, priceDev = nycP != null && nycAvg ? 100*(nycP - nycAvg)/nycAvg : null;
+  // one line on what stands out right now
+  let note;
+  if(opDev != null && Math.abs(opDev) >= 4) note = `Demand is running ${Math.abs(Math.round(opDev))}% ${opDev > 0 ? "above" : "below"} what the grid operator expected for this hour.`;
+  else if(priceDev != null && priceDev >= 40) note = `New York City prices are ${Math.round(priceDev)}% above today's average right now.`;
+  else if(p.chpe < 5) note = "The Québec cable is not delivering power right now.";
+  else if(cfNow - cfAvg >= 4) note = `Cleaner than earlier today: up ${Math.round(cfNow - cfAvg)} points on today's average.`;
+  else note = `${top.name} is the biggest source right now, at ${Math.round(100*p[top.k]/sup)}% of supply.`;
+  $("nowSub").textContent = note;
+  const box = $("nowKpis"); box.innerHTML = "";
+  const opPts = D.operator.state ? D.operator.state.map((v,i) => [i*60+30, v]) : null;
+  box.append(
+    kpi({label:"Demand", value:gwv(p.load), unit:"GW",
+      pill: opDev != null ? `${arrow(opDev)} ${Math.abs(opDev).toFixed(1)}%` : null, ctx: opDev != null ? "vs grid operator's forecast" : "statewide",
+      info:"How much power all of New York is using right now, in gigawatts. The dashed line in the small chart is what the grid operator expected for the whole day.",
+      spark: spark(S.map(q => [q.m, q.load]), cssv("--ink2"), opPts)}),
+    kpi({label:"Carbon-free", value:`${Math.round(cfNow)}`, unit:"%",
+      pill: `${arrow(Math.round(cfNow - cfAvg))} ${Math.abs(Math.round(cfNow - cfAvg))} pts`, tone: cfNow - cfAvg >= 1 ? "good" : cfNow - cfAvg <= -1 ? "bad" : "", ctx:"vs today's average",
+      info:"Share of power right now from sources with no smokestack: nuclear, hydro, wind and the Québec cable. The rest is mostly gas and imports.",
+      spark: spark(S2.map(q => [q.m, share(q)]), cssv("--clean"))}),
+    kpi({label:"New York City price", value: nycP != null ? `$${nycP.toFixed(0)}` : "n/a", unit: nycP != null ? "/MWh" : "",
+      pill: priceDev != null ? `${arrow(priceDev)} ${Math.abs(Math.round(priceDev))}%` : null, tone: priceDev == null ? "" : priceDev <= -5 ? "good" : priceDev >= 5 ? "bad" : "", ctx: priceDev != null ? "vs today's average" : "",
+      info:"Wholesale price of power in New York City, in dollars per megawatt-hour. It is not your bill, but over time it shapes what you pay.",
+      spark: spark(S.map(q => [q.m, nyc(q)]), cssv("--pz-nyc"))}),
+    kpi({label:"From neighbors", value:n0(Math.abs(net)), unit: net >= 0 ? "MW in" : "MW out",
+      pill: p.chpe >= 1240 ? "Québec cable full" : p.chpe >= 5 ? `Québec cable ${Math.round(100*p.chpe/1250)}%` : "Québec cable off", tone: p.chpe >= 1240 ? "good" : p.chpe >= 5 ? "" : "bad",
+      info:"Net power flowing into New York over its power lines from Québec, New England, Ontario and the PJM grid to the south, in megawatts. The new Québec cable alone can carry 1,250 megawatts.",
+      spark: spark(S.map(q => [q.m, border(q)]), cssv("--chpe"))})
   );
+  // sentence title for the main chart: who carried today so far
+  const tot = {}; LIVE_SRC.forEach(x => tot[x.k] = S.reduce((a,q) => a + (q[x.k] || 0), 0));
+  const totAll = Object.values(tot).reduce((a,v) => a + v, 0) || 1, rk = [...LIVE_SRC].sort((a,b) => tot[b.k] - tot[a.k]);
+  $("nowTitle").textContent = `${rk[0].name} carried ${Math.round(100*tot[rk[0].k]/totAll)}% of today, ${rk[1].name.toLowerCase().replace("québec","Québec")} ${Math.round(100*tot[rk[1].k]/totAll)}%`;
   const lg = $("nowLegend"); lg.innerHTML = "";
   LIVE_SRC.forEach(s => { const sp = document.createElement("span"); const i = document.createElement("i"); i.style.background = COL[s.k]; sp.append(i, document.createTextNode(s.name)); lg.appendChild(sp); });
   const fsp = document.createElement("span"); const fi = document.createElement("i"); fi.style.cssText = `background:none;border-top:2px dashed ${cssv("--ink3")};height:0;width:16px;border-radius:0`; fsp.append(fi, document.createTextNode("Grid operator's forecast")); lg.appendChild(fsp);
@@ -1146,6 +1245,8 @@ function drawNowPrice(){
   const L = small?34:46, R = small?76:96, T = 12, B = 26, ih = H-T-B;
   const vals = S.flatMap(p => ZONES.map(([z]) => p.price[z])).filter(v => v != null);
   const lo = Math.min(0, ...vals), hi = Math.max(...vals);
+  { let best = null; S.forEach(p => PRICE_ZONES.forEach(([z]) => { const v = p.price[z]; if(v != null && (!best || v > best.v)) best = {v, z, m:p.m}; }));
+    if(best) $("nowPriceTitle").textContent = `${PZ_SHORT[best.z] === "NYC" ? "New York City" : PZ_SHORT[best.z]} hit today's top price, $${best.v.toFixed(0)} at ${clock(best.m)}`; }
   const nt = niceTop((hi - lo)*1.08, 5), y0 = Math.floor(lo/nt.step)*nt.step, y1 = y0 + Math.ceil((hi*1.04 - y0)/nt.step)*nt.step;
   const y = v => T + ih*(1 - (v - y0)/(y1 - y0));
   for(let k = 0, v = y0; v <= y1 + 1e-6; k++, v = y0 + k*nt.step){ el("line", {x1:L, x2:W-R, y1:y(v), y2:y(v), stroke: cssv("--hair")}, svg); const t = el("text", {x:L-6, y:y(v)+4, "text-anchor":"end", class:"tick"}, svg); t.textContent = `$${+v.toFixed(0)}`; }
@@ -1194,14 +1295,15 @@ function renderTodayScore(){
   const ours = err("load", "load", TF.model), op = err("load", "load", opF);
   let won = 0, n = 0; done.forEach(h => { const a = avg(h, "load"), m = TF.model.load[h], o = opF.load && opF.load[h]; if(m == null || o == null) return; n++; if(Math.abs(m-a) <= Math.abs(o-a)) won++; });
   $("sbOurs").textContent = `${ours.toFixed(1)}%`; $("sbOp").textContent = op != null ? `${op.toFixed(1)}%` : "n/a";
-  $("tsSub").textContent = n ? `Average miss, lower wins · ours closer ${won} of ${n} hours` : "Average miss, lower wins";
+  $("tsSub").textContent = n ? `Average miss, lower wins · ours closer ${won} of ${n} hours so far` : "Average miss, lower wins";
+  $("sbTitle").textContent = op == null ? "How our forecast is doing today" : Math.abs(ours - op) < 0.1 ? "Dead even with the grid operator today" : ours < op ? "Our forecast is closer today" : "The grid operator is closer today";
 }
 function renderNowLines(){
   const p = LIVE.data.series[LIVE.data.series.length-1], box = $("nowLines"); box.innerHTML = "";
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; };
   const lines = [["Québec cable", p.chpe], ["Québec (Massena line)", p.massena], ["New England", p.ne], ["PJM", p.pjm], ["Ontario", p.ontario]];
   const net = lines.reduce((t, [, v]) => t + (v || 0), 0), mx = Math.max(500, ...lines.map(([, v]) => Math.abs(v || 0)));
-  box.appendChild(mk("div", "when", "Power at the border"));
+  const wh = mk("div", "when", "Power at the border"); wh.appendChild(infoBtn("Power crossing into or out of New York on each major line, in megawatts, over the last 5 minutes. Bars to the right mean power coming in.")); box.appendChild(wh);
   const top = mk("div", "bnet"); const big = mk("b", null, `${n0(Math.abs(net))} MW`); big.style.color = net >= 0 ? cssv("--clean") : cssv("--gas");
   top.append(big, mk("span", null, net >= 0 ? "flowing into New York, net" : "flowing out of New York, net")); box.appendChild(top);
   const axis = mk("div", "bl-axis"); axis.append(mk("span", null, "\u2190 out of New York"), mk("span", null, "into New York \u2192")); box.appendChild(axis);
