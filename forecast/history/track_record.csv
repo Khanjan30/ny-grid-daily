@@ -363,3 +363,5 @@ date,kind,issued,area,model_error_pct,operator_error_pct,model_peak_mw,operator_
 2026-11-28,backtest,,nyc,3.49,2.62,5178,5312,5394
 2026-11-29,backtest,,state,2.14,1.19,17102,17302,17565
 2026-11-29,backtest,,nyc,2.82,1.21,5180,5400,5412
+2026-12-01,live,2026-11-30T20:34Z,state,1.62,2.83,19522,19044,19335
+2026-12-01,live,2026-11-30T20:34Z,nyc,1.07,1.08,6109,6135,6124
