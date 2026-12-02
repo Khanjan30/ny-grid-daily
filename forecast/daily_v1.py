@@ -1,4 +1,7 @@
-"""Daily forecast job. Run once each morning (New York time), after build_data.py has written public/data.
+"""Model version 1, kept only as a 30-day shadow check after the switch to version 2 (from 2026-12-04).
+In shadow mode (SHADOW=1) it writes only to forecast/history/shadow_v1_*.json and .csv, never the live record.
+
+Original description: Daily forecast job. Run once each morning (New York time), after build_data.py has written public/data.
 
 1. Retrain on every day of history we have (so the model keeps learning from new days).
 2. Predict tomorrow's demand, hour by hour, for New York State and New York City.
@@ -11,8 +14,10 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "public", "data")
-LEDGER = os.path.join(HERE, "history", "ledger.json")
-SITE_OUT = os.path.join(ROOT, "public", "forecast.json")
+SHADOW = os.environ.get("SHADOW") == "1"
+LEDGER = os.path.join(HERE, "history", "shadow_v1_ledger.json" if SHADOW else "ledger.json")
+SITE_OUT = os.path.join(HERE, "history", "shadow_v1_site.json") if SHADOW else os.path.join(ROOT, "public", "forecast.json")
+TRACK = os.path.join(HERE, "history", "shadow_v1_track_record.csv" if SHADOW else "track_record.csv")
 NY = "https://mis.nyiso.com/public/csv"
 CITIES = {"nyc": (40.71, -74.01, 0.36), "li": (40.79, -73.10, 0.14), "west": (42.89, -78.88, 0.10),
           "roch": (43.16, -77.61, 0.07), "syr": (43.05, -76.15, 0.10), "alb": (42.65, -73.76, 0.23)}
@@ -31,6 +36,8 @@ def get(url, tries=6):
 
 TODAY = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=5)).date()
 TARGET = pd.Timestamp(os.environ.get("TARGET_DATE") or (TODAY + dt.timedelta(days=1)))
+if SHADOW and TARGET > pd.Timestamp("2027-01-03"):
+    print("shadow check finished (30 days from 2026-12-04); nothing to do"); raise SystemExit
 print("forecasting", TARGET.date(), flush=True)
 
 # ---------- grid history (from build_data.py output) ----------
@@ -139,7 +146,7 @@ for tgt in TARGETS:
 # ---------- ledger: record today's forecast, score finished days ----------
 os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
 SEED = os.path.join(HERE, "history", "backtest_seed.json")
-ledger = json.load(open(LEDGER)) if os.path.exists(LEDGER) else (json.load(open(SEED)) if os.path.exists(SEED) else [])
+ledger = json.load(open(LEDGER)) if os.path.exists(LEDGER) else ([] if SHADOW else (json.load(open(SEED)) if os.path.exists(SEED) else []))
 by = {e["date"]: e for e in ledger}
 tday = TARGET.strftime("%Y-%m-%d")
 entry = by.get(tday, {"date": tday})
@@ -163,7 +170,7 @@ for d, e in by.items():
         e["score"] = {src: {tgt: err(e[src][tgt], e["actual"][tgt]) for tgt in TARGETS} for src in ("model", "operator") if e.get(src)}
 ledger = sorted(by.values(), key=lambda e: e["date"])
 json.dump(ledger, open(LEDGER, "w"), separators=(",", ":"))
-with open(os.path.join(HERE, "history", "track_record.csv"), "w") as f:
+with open(TRACK, "w") as f:
     f.write("date,kind,issued,area,model_error_pct,operator_error_pct,model_peak_mw,operator_peak_mw,actual_peak_mw\n")
     for e in ledger:
         if "score" not in e: continue

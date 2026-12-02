@@ -51,11 +51,19 @@ jobs:
           TARGET_DATE: ${{ github.event.inputs.target_date }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: python forecast/daily.py
+      - name: Shadow check, old model version 1 (30 days only, never touches the live record)
+        if: github.event.inputs.dry_run != 'yes'
+        continue-on-error: true
+        env:
+          SHADOW: "1"
+          TARGET_DATE: ${{ github.event.inputs.target_date }}
+        run: python forecast/daily_v1.py
       - name: Save the forecast
         run: |
           git config user.name "grid-pulse-bot"
           git config user.email "grid-pulse-bot@users.noreply.github.com"
           git add forecast/history/ledger.json forecast/history/track_record.csv forecast/history/backtest_seed.json forecast/lab_results.json public/forecast.json
+          git add forecast/history/shadow_v1_* 2>/dev/null || true   # the shadow check must never block saving the live forecast
           git diff --cached --quiet && echo "nothing new" && exit 0
           git commit -m "Forecast for $(python -c 'import json;print(json.load(open("public/forecast.json"))["target"])')"
           git pull --rebase
