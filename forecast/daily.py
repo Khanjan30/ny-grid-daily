@@ -45,7 +45,9 @@ def get(url, tries=8):
             req = urllib.request.Request(url, headers={"User-Agent": "grid-pulse-forecast"})
             with urllib.request.urlopen(req, timeout=300) as r: return r.read()
         except Exception as e:
-            err = e; time.sleep(70 if "429" in str(e) else 5 * (i + 1))
+            err = e; print("  retry", i + 1, str(e)[:100], flush=True)
+            if "HTTP Error 400" in str(e) or "HTTP Error 404" in str(e): break  # a bad request will not fix itself
+            time.sleep(70 if "429" in str(e) else 5 * (i + 1))
     raise err
 
 TODAY = pd.Timestamp((dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=5)).date())
@@ -93,16 +95,31 @@ def wx_frame(j, names, model, suffix):
         h.columns = [c.replace(f"_{model}", "").replace(suffix, "") if c != "ts" else c for c in h.columns]
         parts.append(h.set_index("ts").add_prefix(f"{n}_"))
     return pd.concat(parts, axis=1).reset_index()
+def wx_request(model, start, end):
+    q = {"latitude": ",".join(str(p[0]) for p in POINTS.values()), "longitude": ",".join(str(p[1]) for p in POINTS.values()),
+         "hourly": ",".join(v + DAY1 for v in WVARS), "models": model, "timezone": "America/New_York",
+         "start_date": f"{start:%Y-%m-%d}", "end_date": f"{end:%Y-%m-%d}"}
+    t0 = time.time()
+    w = wx_frame(json.loads(get("https://previous-runs-api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(q))), list(POINTS), model, DAY1)
+    print(f"  weather {model} {start:%Y-%m-%d} to {end:%Y-%m-%d}: {len(w)} hours in {time.time()-t0:.0f}s", flush=True)
+    return w
 def wx_hist_month(model, m):
     end = min(m + pd.DateOffset(months=1) - pd.Timedelta(days=1), TODAY)
     f = os.path.join(CACHE, f"wx_{model}_{m:%Y%m}.parquet")
     done = m + pd.DateOffset(months=1) <= YEST
     if done and os.path.exists(f): return pd.read_parquet(f)
+    y0 = pd.Timestamp(year=m.year, month=1, day=1); y1 = pd.Timestamp(year=m.year, month=12, day=31)
+    if y1 < YEST:  # a finished year with gaps: fetch the whole year in one request, then file it month by month
+        w = wx_request(model, y0, y1)
+        for mm in pd.date_range(y0, y1, freq="MS"):
+            part = w[(w.ts >= mm) & (w.ts < mm + pd.DateOffset(months=1))]
+            part.to_parquet(os.path.join(CACHE, f"wx_{model}_{mm:%Y%m}.parquet"))
+        return pd.read_parquet(f)
     q = {"latitude": ",".join(str(p[0]) for p in POINTS.values()), "longitude": ",".join(str(p[1]) for p in POINTS.values()),
          "hourly": ",".join(v + DAY1 for v in WVARS), "models": model, "timezone": "America/New_York",
          "start_date": f"{m:%Y-%m-%d}", "end_date": f"{end:%Y-%m-%d}"}
-    w = wx_frame(json.loads(get("https://previous-runs-api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(q))), list(POINTS), model, DAY1)
-    if done: w.to_parquet(f); time.sleep(8)
+    w = wx_request(model, m, end)
+    if done: w.to_parquet(f); time.sleep(3)
     return w
 def wx_live(model):
     q = {"latitude": ",".join(str(p[0]) for p in POINTS.values()), "longitude": ",".join(str(p[1]) for p in POINTS.values()),
