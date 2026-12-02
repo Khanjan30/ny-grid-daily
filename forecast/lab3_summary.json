@@ -1,0 +1,347 @@
+{
+ "test_from": "2026-06-01",
+ "test_to": "2026-11-30",
+ "weather": "forecasts as they stood a day ahead",
+ "load": {
+  "full model": [
+   2.46
+  ],
+  "previous model": [
+   2.92
+  ],
+  "grid operator forecast": [
+   2.81
+  ]
+ },
+ "nyc": {
+  "full model": [
+   2.43
+  ],
+  "previous model": [
+   2.92
+  ],
+  "grid operator forecast": [
+   2.77
+  ]
+ },
+ "detail": {
+  "A current setup": {
+   "STATE": {
+    "ours": 2.92,
+    "operator": 2.81,
+    "peak_ours": 2.67,
+    "peak_operator": 2.63,
+    "days_won": 85,
+    "days": 183,
+    "hours": 4392
+   },
+   "N.Y.C.": {
+    "ours": 2.92,
+    "operator": 2.77,
+    "peak_ours": 2.74,
+    "peak_operator": 2.85,
+    "days_won": 83,
+    "days": 183,
+    "hours": 4392
+   }
+  },
+  "B + 3 weather models": {
+   "STATE": {
+    "ours": 2.76,
+    "operator": 2.81,
+    "peak_ours": 2.44,
+    "peak_operator": 2.63,
+    "days_won": 90,
+    "days": 183,
+    "hours": 4392
+   },
+   "N.Y.C.": {
+    "ours": 2.82,
+    "operator": 2.77,
+    "peak_ours": 2.84,
+    "peak_operator": 2.85,
+    "days_won": 85,
+    "days": 183,
+    "hours": 4392
+   }
+  },
+  "C + 20 weather points": {
+   "STATE": {
+    "ours": 2.88,
+    "operator": 2.81,
+    "peak_ours": 2.68,
+    "peak_operator": 2.63,
+    "days_won": 91,
+    "days": 183,
+    "hours": 4392
+   },
+   "N.Y.C.": {
+    "ours": 2.76,
+    "operator": 2.77,
+    "peak_ours": 2.82,
+    "peak_operator": 2.85,
+    "days_won": 92,
+    "days": 183,
+    "hours": 4392
+   }
+  },
+  "D + one model per area": {
+   "STATE": {
+    "ours": 2.38,
+    "operator": 2.81,
+    "peak_ours": 2.17,
+    "peak_operator": 2.63,
+    "days_won": 101,
+    "days": 183,
+    "hours": 4392
+   },
+   "N.Y.C.": {
+    "ours": 2.76,
+    "operator": 2.77,
+    "peak_ours": 2.82,
+    "peak_operator": 2.85,
+    "days_won": 92,
+    "days": 183,
+    "hours": 4392
+   }
+  },
+  "E + history from 2024": {
+   "STATE": {
+    "ours": 2.42,
+    "operator": 2.81,
+    "peak_ours": 1.94,
+    "peak_operator": 2.63,
+    "days_won": 97,
+    "days": 183,
+    "hours": 4392
+   },
+   "N.Y.C.": {
+    "ours": 2.44,
+    "operator": 2.77,
+    "peak_ours": 2.53,
+    "peak_operator": 2.85,
+    "days_won": 97,
+    "days": 183,
+    "hours": 4392
+   },
+   "area WEST": {
+    "ours": 5.33,
+    "operator": 3.89,
+    "peak_ours": 3.98,
+    "peak_operator": 3.68,
+    "days_won": 56,
+    "days": 183,
+    "hours": 4392
+   },
+   "area GENESE": {
+    "ours": 4.15,
+    "operator": 4.38,
+    "peak_ours": 2.88,
+    "peak_operator": 3.85,
+    "days_won": 105,
+    "days": 183,
+    "hours": 4392
+   },
+   "area CENTRL": {
+    "ours": 5.17,
+    "operator": 6.01,
+    "peak_ours": 2.65,
+    "peak_operator": 4.91,
+    "days_won": 111,
+    "days": 183,
+    "hours": 4392
+   },
+   "area NORTH": {
+    "ours": 4.32,
+    "operator": 5.27,
+    "peak_ours": 2.86,
+    "peak_operator": 4.15,
+    "days_won": 122,
+    "days": 183,
+    "hours": 4392
+   },
+   "area MHK VL": {
+    "ours": 7.68,
+    "operator": 8.66,
+    "peak_ours": 2.84,
+    "peak_operator": 5.59,
+    "days_won": 116,
+    "days": 183,
+    "hours": 4392
+   },
+   "area CAPITL": {
+    "ours": 5.37,
+    "operator": 5.35,
+    "peak_ours": 2.68,
+    "peak_operator": 3.79,
+    "days_won": 93,
+    "days": 183,
+    "hours": 4392
+   },
+   "area HUD VL": {
+    "ours": 4.42,
+    "operator": 6.74,
+    "peak_ours": 4.31,
+    "peak_operator": 6.0,
+    "days_won": 146,
+    "days": 183,
+    "hours": 4392
+   },
+   "area MILLWD": {
+    "ours": 7.77,
+    "operator": 5.36,
+    "peak_ours": 6.54,
+    "peak_operator": 5.0,
+    "days_won": 58,
+    "days": 183,
+    "hours": 4392
+   },
+   "area DUNWOD": {
+    "ours": 3.58,
+    "operator": 3.97,
+    "peak_ours": 3.44,
+    "peak_operator": 4.26,
+    "days_won": 95,
+    "days": 183,
+    "hours": 4392
+   },
+   "area N.Y.C.": {
+    "ours": 2.44,
+    "operator": 2.77,
+    "peak_ours": 2.53,
+    "peak_operator": 2.85,
+    "days_won": 97,
+    "days": 183,
+    "hours": 4392
+   },
+   "area LONGIL": {
+    "ours": 3.55,
+    "operator": 3.96,
+    "peak_ours": 3.08,
+    "peak_operator": 3.9,
+    "days_won": 95,
+    "days": 183,
+    "hours": 4392
+   }
+  },
+  "F + history from 2023 (temperature only in 2023)": {
+   "STATE": {
+    "ours": 2.46,
+    "operator": 2.81,
+    "peak_ours": 1.93,
+    "peak_operator": 2.63,
+    "days_won": 99,
+    "days": 183,
+    "hours": 4392
+   },
+   "N.Y.C.": {
+    "ours": 2.43,
+    "operator": 2.77,
+    "peak_ours": 2.35,
+    "peak_operator": 2.85,
+    "days_won": 102,
+    "days": 183,
+    "hours": 4392
+   },
+   "area WEST": {
+    "ours": 5.33,
+    "operator": 3.89,
+    "peak_ours": 4.07,
+    "peak_operator": 3.68,
+    "days_won": 56,
+    "days": 183,
+    "hours": 4392
+   },
+   "area GENESE": {
+    "ours": 4.2,
+    "operator": 4.38,
+    "peak_ours": 2.88,
+    "peak_operator": 3.85,
+    "days_won": 106,
+    "days": 183,
+    "hours": 4392
+   },
+   "area CENTRL": {
+    "ours": 5.23,
+    "operator": 6.01,
+    "peak_ours": 2.71,
+    "peak_operator": 4.91,
+    "days_won": 116,
+    "days": 183,
+    "hours": 4392
+   },
+   "area NORTH": {
+    "ours": 4.28,
+    "operator": 5.27,
+    "peak_ours": 2.93,
+    "peak_operator": 4.15,
+    "days_won": 121,
+    "days": 183,
+    "hours": 4392
+   },
+   "area MHK VL": {
+    "ours": 7.66,
+    "operator": 8.66,
+    "peak_ours": 2.87,
+    "peak_operator": 5.59,
+    "days_won": 115,
+    "days": 183,
+    "hours": 4392
+   },
+   "area CAPITL": {
+    "ours": 5.48,
+    "operator": 5.35,
+    "peak_ours": 2.77,
+    "peak_operator": 3.79,
+    "days_won": 95,
+    "days": 183,
+    "hours": 4392
+   },
+   "area HUD VL": {
+    "ours": 4.42,
+    "operator": 6.74,
+    "peak_ours": 4.38,
+    "peak_operator": 6.0,
+    "days_won": 143,
+    "days": 183,
+    "hours": 4392
+   },
+   "area MILLWD": {
+    "ours": 8.17,
+    "operator": 5.36,
+    "peak_ours": 7.26,
+    "peak_operator": 5.0,
+    "days_won": 47,
+    "days": 183,
+    "hours": 4392
+   },
+   "area DUNWOD": {
+    "ours": 3.51,
+    "operator": 3.97,
+    "peak_ours": 3.3,
+    "peak_operator": 4.26,
+    "days_won": 100,
+    "days": 183,
+    "hours": 4392
+   },
+   "area N.Y.C.": {
+    "ours": 2.43,
+    "operator": 2.77,
+    "peak_ours": 2.35,
+    "peak_operator": 2.85,
+    "days_won": 102,
+    "days": 183,
+    "hours": 4392
+   },
+   "area LONGIL": {
+    "ours": 3.55,
+    "operator": 3.96,
+    "peak_ours": 2.95,
+    "peak_operator": 3.9,
+    "days_won": 99,
+    "days": 183,
+    "hours": 4392
+   }
+  }
+ }
+}

@@ -428,6 +428,7 @@
 
   <section class="card" style="margin-top:12px">
     <div class="chart-head"><span class="chart-title">Track record</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Each point is one day's average miss in percent. Lower means closer to what really happened.">i</button><span class="chart-sub">daily miss, lower is better</span></div>
+    <p class="hint" id="fcUpgrade" hidden style="margin:2px 0 6px"></p>
     <div class="legend2"><span><i class="sq ours"></i>Our forecast</span><span><i class="dot op"></i>Grid operator</span><span><i class="sq bt"></i>Test run on past data (before going live)</span></div>
     <div class="kpis" id="fcTiles" style="margin:10px 0 14px"></div>
     <svg id="fcTrack" class="fcsvg" role="img" aria-label="Daily forecast error over time"></svg>
@@ -447,12 +448,12 @@
 
   <div class="board" style="margin-top:12px">
     <section class="card">
-      <div class="chart-head"><span class="chart-title">What drives the forecast</span><span class="chart-sub">how much worse the forecast gets without each input</span></div>
+      <div class="chart-head"><span class="chart-title">What drives the forecast</span><span class="chart-sub">what the forecast leans on</span></div>
       <div id="fcDrivers"></div>
     </section>
     <aside class="card">
       <div class="when">How it learns</div>
-      <p class="hint" style="font-size:13px;color:var(--ink2)">Every morning the model retrains on every day of history, including yesterday. It predicts tomorrow, hour by hour, from the weather forecast for six cities, the calendar, holidays, NYC events and recent demand. When a day ends, its forecast is scored against what really happened and kept in a permanent record, so you can watch the accuracy over time.</p>
+      <p class="hint" style="font-size:13px;color:var(--ink2)">Every morning the model retrains on every day of history since 2023, including yesterday. It forecasts each of New York's 11 pricing areas separately, hour by hour, then adds them up for the state. Inputs: three independent weather forecasts (American, European and German) averaged across 20 locations, the calendar, holidays, NYC events and recent demand. When a day ends, its forecast is scored against what really happened and kept in a permanent record, so you can watch the accuracy over time.</p>
       <p class="hint" style="font-size:13px;color:var(--ink2)">The grid operator's forecast is the professional benchmark: it is what New York's grid is actually planned around.</p>
     </aside>
   </div>
@@ -954,6 +955,7 @@ function lineChart(svgId, scrubId, series, opts){
 }
 function inputRow(box, k, v){ const r = document.createElement("div"); r.className = "inp"; const a = document.createElement("span"); a.textContent = k; const b = document.createElement("b"); b.textContent = v; r.append(a, b); box.appendChild(r); }
 function renderFc(){
+  { const U = FC.data && FC.data.upgrade, u = $("fcUpgrade"); if(U){ u.hidden = false; u.textContent = `New model from ${fmtD(U.from, true)}: it forecasts each of New York's 11 pricing areas separately, using three weather sources. Earlier days were forecast by the previous model. ${U.why}`; } }
   const F = FC.data, a = FC.area, nm = a === "load" ? "New York State" : "New York City";
   document.querySelectorAll("#fcArea button").forEach(b => b.setAttribute("aria-pressed", b.dataset.a === a));
   const ours = F.model[a], op = F.operator ? F.operator[a] : null, pk = ours.indexOf(Math.max(...ours));
@@ -983,7 +985,7 @@ function renderPast(){
   if(FC.past == null){ $("fcPastSub").textContent = "no finished days yet"; return; }
   const e = H[FC.past];
   $("fcPrev").disabled = !H.slice(0, FC.past).some(h => h.actual); $("fcNext").disabled = !H.slice(FC.past+1).some(h => h.actual);
-  $("fcPastSub").textContent = `${fmtD(e.date, true)}${e.kind === "backtest" ? " (test run on past data)" : ""}`;
+  $("fcPastSub").textContent = `${fmtD(e.date, true)}${e.kind === "backtest" ? " (test run on past data)" : FC.data.upgrade && (e.version || 1) < FC.data.upgrade.version ? " (previous model)" : ""}`;
   lineChart("fcPast", "fcPastScrub", [{n:"Actual", v:e.actual[a], c:cssv("--ink"), w:3}, {n:"Ours", v:e.model[a], c:cssv("--chpe"), w:2.5}, {n:"Operator", v:e.operator ? e.operator[a] : null, c:cssv("--ink3"), dash:"6 5", w:2}]);
   const card = $("fcPastCard"); card.innerHTML = "";
   const h = document.createElement("div"); h.className = "when"; h.textContent = fmtD(e.date, true); card.appendChild(h);
@@ -1071,19 +1073,21 @@ function renderProof(){
   td.textContent = `Plus ${bt} test-run days shown in the track record above (not saved in advance).`; tr.appendChild(td); t.appendChild(tr);
 }
 function renderDrivers(){
-  const box = $("fcDrivers"); box.innerHTML = ""; const R = FC.data.lab && FC.data.lab[FC.area];
-  if(!R){ box.textContent = "Not measured yet."; return; }
-  const m = k => R[k] ? R[k][0] : null, full = m("full model");
-  const rows = [["Our model, everything in", full, "--chpe"], ["Without the weather forecast", m("no weather"), "--gas"],
-    ["Without recent demand", m("no recent demand"), "--gas"], ["Without NYC events and parades", m("no events"), "--gas"],
-    ["Grid operator's forecast", m("grid operator forecast"), "--ink3"], ["Just copying the same hour last week", m("same hour last week"), "--ink3"]].filter(r => r[1] != null);
-  const mx = Math.max(...rows.map(r => r[1]));
-  rows.forEach(([name, v, c]) => { const r = document.createElement("div"); r.className = "drv"; const n = document.createElement("span"); n.textContent = name;
-    const tr = document.createElement("div"); tr.className = "track"; const f = document.createElement("div"); f.className = "fill"; f.style.width = `${100*v/mx}%`; f.style.background = cssv(c); tr.appendChild(f);
-    const b = document.createElement("b"); b.textContent = `${v.toFixed(1)}%`; r.append(n, tr, b); box.appendChild(r); });
-  const ev = m("no events"), hint = document.createElement("div"); hint.className = "hint";
-  hint.textContent = `Average hourly error over the last 6 months of testing, lower is better. ${ev != null && full != null ? (ev <= full ? "NYC events did not help here, so this model leaves them out." : "NYC events helped a little, so this model uses them.") : ""}`;
-  box.appendChild(hint);
+  const box = $("fcDrivers"); box.innerHTML = ""; const D = FC.data, imp = (D.importance || []).slice(0, 8), R = D.lab && D.lab[FC.area];
+  if(!imp.length && !R){ box.textContent = "Not measured yet."; return; }
+  const bar = (name, v, c, txt) => { const r = document.createElement("div"); r.className = "drv"; const n = document.createElement("span"); n.textContent = name;
+    const tr = document.createElement("div"); tr.className = "track"; const f = document.createElement("div"); f.className = "fill"; f.style.width = `${v}%`; f.style.background = cssv(c); tr.appendChild(f);
+    const b = document.createElement("b"); b.textContent = txt; r.append(n, tr, b); box.appendChild(r); };
+  const mx = Math.max(1, ...imp.map(x => x.share));
+  imp.forEach(x => bar(x.name, 100*x.share/mx, "--chpe", `${Math.round(x.share)}%`));
+  if(imp.length){ const h = document.createElement("div"); h.className = "hint"; h.textContent = "Share of the forecast's accuracy that depends on each input, measured on the last 30 days."; box.appendChild(h); }
+  if(R){
+    const w = document.createElement("div"); w.className = "when"; w.style.marginTop = "16px"; w.textContent = "Fair test, June to November 2026"; box.appendChild(w);
+    const rows = [["Our model now", R["full model"], "--chpe"], ["Grid operator's forecast", R["grid operator forecast"], "--ink3"], ["Our previous model", R["previous model"], "--gas"]].filter(r => r[1]);
+    const m2 = Math.max(...rows.map(r => r[1][0]));
+    rows.forEach(([n, v, c]) => bar(n, 100*v[0]/m2, c, `${v[0].toFixed(2)}%`));
+    const h2 = document.createElement("div"); h2.className = "hint"; h2.textContent = "Average hourly miss, lower is better. Each model only saw data from before the days it predicted, and the weather it used is the forecast as it stood a day ahead."; box.appendChild(h2);
+  }
 }
 
 /* ---------- right now tab ---------- */

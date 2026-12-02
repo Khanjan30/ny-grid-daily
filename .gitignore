@@ -1,3 +1,5 @@
 public/data/
 __pycache__/
 *.pyc
+
+forecast/wx_cache/

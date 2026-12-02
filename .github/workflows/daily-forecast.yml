@@ -13,6 +13,9 @@ on:
       target_date:
         description: "Forecast a specific day (YYYY-MM-DD). Leave empty for tomorrow."
         required: false
+      dry_run:
+        description: "Type yes to test the whole run without saving anything"
+        required: false
 
 permissions:
   contents: write
@@ -24,13 +27,19 @@ concurrency:
 jobs:
   forecast:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 150   # the very first run of model version 2 downloads 4 years of weather; later runs take minutes
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pandas scikit-learn holidays
+      - run: pip install pandas scikit-learn holidays pyarrow
+      - name: Reuse downloaded weather and demand history
+        uses: actions/cache@v4
+        with:
+          path: forecast/wx_cache
+          key: wx-${{ github.run_id }}
+          restore-keys: wx-
       - name: Build two years of grid data
         run: python build_data.py public
       - name: First run only, test the model on the last 6 months of history
@@ -40,6 +49,7 @@ jobs:
       - name: Retrain, forecast tomorrow, score past days
         env:
           TARGET_DATE: ${{ github.event.inputs.target_date }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: python forecast/daily.py
       - name: Save the forecast
         run: |
