@@ -1,0 +1,29 @@
+# Experiments only: runs forecast/lab2.py and uploads its results as a download.
+# It never commits to the repo and never touches the live forecast or its ledger.
+name: Forecast lab (experiments)
+on:
+  workflow_dispatch:
+concurrency:
+  group: forecast-lab
+  cancel-in-progress: false
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy scikit-learn holidays pyarrow
+      - name: Run lab
+        working-directory: forecast
+        run: python -u lab2.py 2>&1 | grep -v -i "warning\|frame.insert\|return w.drop"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab2-results
+          path: forecast/lab2_results.json
+          if-no-files-found: warn
