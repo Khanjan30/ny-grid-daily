@@ -70,7 +70,7 @@ def iso_month(m):
         out.append(d[d.ts.dt.normalize() == pd.to_datetime(n[:8]) + pd.Timedelta(days=1)])
     return pd.concat(out)
 iso = pd.concat([iso_month(m) for m in pd.date_range(BT_FROM - pd.DateOffset(months=1), BT_TO, freq="MS")])
-iso = iso.groupby([iso.ts.dt.normalize().rename("date"), iso.ts.dt.hour.rename("hour")])[["NYISO", "N.Y.C."]].mean().reset_index()
+iso = iso.groupby([iso.ts.dt.normalize().rename("date"), iso.ts.dt.hour.rename("hour")])[["NYISO", "N.Y.C."]].mean().reset_index().rename(columns={"NYISO": "iso_STATE", "N.Y.C.": "iso_NYC"})
 df["STATE"] = df[ZONES].sum(axis=1, min_count=11)
 test = df[(df.date >= BT_FROM) & (df.date <= BT_TO)].merge(iso, on=["date", "hour"], how="left")
 test.index = df[(df.date >= BT_FROM) & (df.date <= BT_TO)].index
@@ -111,7 +111,7 @@ for name, extra, gross in [("F live model (version 2)", lambda z: [], False),
                            ("R + S1 rooftop solar estimate", lambda z: REC[z] + SOL[z], False),
                            ("R + S2 forecast before solar, minus solar", lambda z: REC[z] + SOL[z], True)]:
     zp = run(extra, gross)
-    R[name] = {"STATE": score(sum(zp[z] for z in ZONES), "STATE", "NYISO"), "N.Y.C.": score(zp["N.Y.C."], "N.Y.C.", "N.Y.C.")}
+    R[name] = {"STATE": score(sum(zp[z] for z in ZONES), "STATE", "iso_STATE"), "N.Y.C.": score(zp["N.Y.C."], "N.Y.C.", "iso_NYC")}
     print(name, json.dumps(R[name]), flush=True)
 json.dump(R, open(os.path.join(HERE, "lab4_results.json"), "w"), indent=1)
 print("RESULTS", json.dumps(R), flush=True)
