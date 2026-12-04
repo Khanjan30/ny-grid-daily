@@ -1,4 +1,11 @@
-"""Daily forecast job, model version 2 (live from the forecast for 2026-12-04).
+"""Daily forecast job, model version 3 (live from the forecast for 2026-12-06; version 2 ran from 2026-12-04).
+
+Version 3 adds, on top of version 2 (described below): temperatures of the preceding hours and days, and
+for the 10 areas outside New York City a rooftop solar step: forecast demand as if there were no rooftop
+panels, then subtract a separate forecast of rooftop solar output (sunshine forecast x installed size,
+learned from the grid operator's hourly rooftop solar estimates). See forecast/lab4.py.
+
+Version 2 description:
 
 Run once each morning (New York time), after build_data.py has written public/data.
 1. Load hourly demand for each of New York's 11 pricing areas since January 2023 (NYISO, public).
@@ -15,7 +22,7 @@ import re, io, json, os, time, zipfile, urllib.request, urllib.parse, datetime a
 import numpy as np, pandas as pd, holidays
 from sklearn.ensemble import HistGradientBoostingRegressor
 
-MODEL_VERSION = 2
+MODEL_VERSION = 3
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "public", "data")
 LEDGER = os.path.join(HERE, "history", "ledger.json")
@@ -198,13 +205,71 @@ STATE_W = [f"zs_{v}" for v in WVARS] + ["zs_cdd", "zs_hdd", "zs_tmax", "zs_tmin"
 EVS = ["ev_total", "ev_parade"]
 FEATS = {z: CAL + ZW[z] + STATE_W + [f"{z}_lag2", f"{z}_lag7", f"{z}_lag2dm"] + (EVS if z == "N.Y.C." else []) for z in ZONES}
 
+# ---------- version 3: temperature history (the "recency effect") ----------
+zk = lambda z: z.replace(" ", "").replace(".", "")
+rec_new = {}
+for p in [f"z_{zk(z)}" for z in ZONES] + ["zs"]:
+    t = df[f"{p}_temperature_2m"]
+    for k in (1, 2, 3, 6, 12, 24): rec_new[f"{p}_tl{k}"] = t.shift(k)
+    dm = df.groupby("date")[f"{p}_temperature_2m"].transform("mean")
+    rec_new[f"{p}_dm2"] = dm.shift(48); rec_new[f"{p}_dm3"] = dm.shift(72)
+    rec_new[f"{p}_dchg"] = dm - dm.shift(48)          # warmer (+) or colder (-) than the reference day two days earlier
+    rec_new[f"{p}_t24avg"] = t.rolling(24, min_periods=12).mean()
+df = pd.concat([df, pd.DataFrame(rec_new, index=df.index)], axis=1)
+REC = {z: [f"{p}_{x}" for p in (f"z_{zk(z)}", "zs") for x in ("tl1", "tl2", "tl3", "tl6", "tl12", "tl24", "dm2", "dm3", "dchg", "t24avg")] for z in ZONES}
+
+# ---------- version 3: rooftop solar (grid operator's hourly estimate of actual behind-the-meter solar, by area) ----------
+def btm_month(m):
+    f = os.path.join(CACHE, f"btm_{m:%Y%m}.csv")
+    done = m + pd.DateOffset(months=1) <= YEST
+    if done and os.path.exists(f): return pd.read_csv(f)
+    try:
+        z = zipfile.ZipFile(io.BytesIO(get(f"{NY}/btmactualforecast/{m:%Y%m%d}BTMEstimatedActual_csv.zip", tries=3)))
+        d = pd.concat([pd.read_csv(z.open(n)) for n in z.namelist()])
+    except Exception:
+        parts = []
+        for day in pd.date_range(m, min(YEST, m + pd.DateOffset(months=1) - pd.Timedelta(days=1))):
+            try: parts.append(pd.read_csv(io.StringIO(get(f"{NY}/btmactualforecast/{day:%Y%m%d}BTMEstimatedActual.csv", tries=2).decode())))
+            except Exception: pass
+        d = pd.concat(parts) if parts else pd.DataFrame(columns=["Time Stamp", "Zone Name", "MW Value"])
+    if done: d.to_csv(f, index=False)
+    return d
+btm = pd.concat([btm_month(m) for m in pd.date_range(HIST_START, YEST, freq="MS")])
+btm["ts"] = pd.to_datetime(btm["Time Stamp"]); btm["date"] = btm.ts.dt.normalize(); btm["hour"] = btm.ts.dt.hour
+B = btm.pivot_table(index=["date", "hour"], columns="Zone Name", values="MW Value", aggfunc="mean").reset_index()
+B = B.rename(columns={c: f"btm_{c}" for c in B.columns if c in ZONES})
+df = df.merge(B[["date", "hour"] + [f"btm_{z}" for z in ZONES if f"btm_{z}" in B]], on=["date", "hour"], how="left")
+SOLAR_ZONES = [z for z in ZONES if z != "N.Y.C."]   # New York City: too little rooftop solar for its size, the step added noise in testing
+SOL, SF = {}, {}
+for z in ZONES:
+    b = f"btm_{z}"
+    if b not in df: df[b] = np.nan
+    df[f"cap_{zk(z)}"] = df[b].rolling(24 * 60, min_periods=24 * 10).max().shift(48).ffill()   # installed size, known two days ahead
+    df[f"sol_{zk(z)}"] = df[f"cap_{zk(z)}"] * df[f"z_{zk(z)}_shortwave_radiation"] / 1000.0
+    SF[z] = ["hour", "doy_s", "doy_c", f"z_{zk(z)}_shortwave_radiation", f"z_{zk(z)}_cloud_cover", f"z_{zk(z)}_temperature_2m", f"cap_{zk(z)}"]
+df["sol_state"] = df[[f"sol_{zk(z)}" for z in ZONES]].sum(axis=1, min_count=1)
+for z in ZONES: SOL[z] = [f"sol_{zk(z)}", "sol_state", f"cap_{zk(z)}"]
+FEATS3 = {z: FEATS[z] + REC[z] + (SOL[z] if z in SOLAR_ZONES else []) for z in ZONES}
+print("rooftop solar history rows", int(df[[f"btm_{z}" for z in ZONES]].notna().any(axis=1).sum()), flush=True)
+
+def fit_zone(z, tr):
+    """Returns a function that predicts the area's demand from a table of inputs."""
+    feats, b = FEATS3[z], f"btm_{z}"
+    if z in SOLAR_ZONES and tr[b].notna().sum() > 24 * 90:
+        ok = tr[b].notna()
+        gross = HistGradientBoostingRegressor(**P).fit(tr.loc[ok, feats], tr.loc[ok, z] + tr.loc[ok, b])   # demand before rooftop solar
+        solar = HistGradientBoostingRegressor(max_iter=300, learning_rate=0.05, random_state=0).fit(tr.loc[ok, SF[z]], tr.loc[ok, b])
+        return lambda X: gross.predict(X[feats]) - np.clip(solar.predict(X[SF[z]]), 0, None)
+    m = HistGradientBoostingRegressor(**P).fit(tr[feats], tr[z])
+    return lambda X: m.predict(X[feats])
+
 # ---------- train one model per area on everything up to yesterday, predict tomorrow ----------
 fut = df[df.date == TARGET]; recent = df[(df.date > YEST - pd.Timedelta(days=30)) & (df.date <= YEST)]
 zp, models, trained = {}, {}, 0
 for z in ZONES:
     tr = df[df[z].notna() & df[f"{z}_lag7"].notna() & (df.date <= YEST)]; trained = max(trained, len(tr))
-    models[z] = HistGradientBoostingRegressor(**P).fit(tr[FEATS[z]], tr[z])
-    zp[z] = models[z].predict(fut[FEATS[z]])
+    models[z] = fit_zone(z, tr)
+    zp[z] = models[z](fut)
 pred = {"load": [round(float(v)) for v in sum(zp[z] for z in ZONES)], "nyc": [round(float(v)) for v in zp["N.Y.C."]]}
 print("tomorrow peak, state", max(pred["load"]), "nyc", max(pred["nyc"]), "| trained on", trained, "hours", flush=True)
 
@@ -215,17 +280,20 @@ GROUPS = [("Recent demand (2 days and a week earlier)", lambda f: "_lag" in f), 
           ("Temperature forecast", lambda f: any(k in f for k in ("temperature", "_cdd", "_hdd", "_tmax", "_tmin", "_tprev"))),
           ("Humidity (dew point)", lambda f: "dew_point" in f), ("Cloud cover", lambda f: "cloud" in f), ("Sunshine", lambda f: "shortwave" in f),
           ("Wind", lambda f: "wind" in f), ("Rain", lambda f: "precip" in f), ("How much weather models disagree", lambda f: f == "temp_spread"),
-          ("NYC events and parades", lambda f: f.startswith("ev_"))]
+          ("NYC events and parades", lambda f: f.startswith("ev_")),
+          ("Temperature in recent hours and days", lambda f: any(k in f for k in ("_tl", "_dm2", "_dm3", "_dchg", "_t24avg"))),
+          ("Rooftop solar estimate", lambda f: f.startswith(("sol_", "cap_")))]
 rng = np.random.default_rng(0); gain = {g: 0.0 for g, _ in GROUPS}
 rec = recent.dropna(subset=ZONES)
 if len(rec):
     for z in ZONES:
-        X = rec[FEATS[z]].copy(); base_mae = np.mean(np.abs(models[z].predict(X) - rec[z]))
+        used = list(dict.fromkeys(FEATS3[z] + (SF[z] if z in SOLAR_ZONES else [])))
+        X = rec.copy(); base_mae = np.mean(np.abs(models[z](X) - rec[z]))
         for g, test in GROUPS:
-            cols_g = [c for c in FEATS[z] if test(c)]
+            cols_g = [c for c in used if test(c)]
             if not cols_g: continue
             Xs = X.copy(); perm = rng.permutation(len(X)); Xs[cols_g] = X[cols_g].to_numpy()[perm]
-            gain[g] += max(0.0, float(np.mean(np.abs(models[z].predict(Xs) - rec[z])) - base_mae))
+            gain[g] += max(0.0, float(np.mean(np.abs(models[z](Xs) - rec[z])) - base_mae))
 tot = sum(gain.values()) or 1
 importance = [{"name": g, "share": round(100 * v / tot, 1)} for g, v in sorted(gain.items(), key=lambda kv: -kv[1]) if v > 0]
 
@@ -264,7 +332,7 @@ if os.environ.get("BACKTEST", "").strip().lower() == "yes":
         te = df[(df.date >= m) & (df.date < m + pd.DateOffset(months=1))]; parts = {}
         for z in ZONES:
             tr = df[df[z].notna() & df[f"{z}_lag7"].notna() & (df.date < m)]
-            parts[z] = HistGradientBoostingRegressor(**P).fit(tr[FEATS[z]], tr[z]).predict(te[FEATS[z]])
+            parts[z] = fit_zone(z, tr)(te)
         te = te.assign(p_load=sum(parts[z] for z in ZONES), p_nyc=parts["N.Y.C."])
         for d, g in te.groupby("date"):
             g = g.sort_values("hour")
@@ -323,7 +391,8 @@ def summary(kind, days):
             out[f"{src}_{tgt}"] = round(float(np.mean(v)), 2) if v else None
     return out
 tw = df[df.date == TARGET]; nz = "z_NYC"
-lab = json.load(open(os.path.join(HERE, "lab3_summary.json"))) if os.path.exists(os.path.join(HERE, "lab3_summary.json")) else {}
+LABF = next((os.path.join(HERE, n) for n in ("lab_current.json", "lab3_summary.json") if os.path.exists(os.path.join(HERE, n))), None)
+lab = json.load(open(LABF)) if LABF else {}
 site = {
     "issued": entry["issued"], "target": tday, "version": entry.get("version", 1), "model": entry["model"], "operator": entry.get("operator"),
     "inputs": {"nyc_temp_max": round(float(tw[f"{nz}_temperature_2m"].max()), 1), "nyc_temp_min": round(float(tw[f"{nz}_temperature_2m"].min()), 1),
@@ -335,7 +404,7 @@ site = {
     "history": [{"date": e["date"], "kind": e["kind"], "version": e.get("version", 1), "issued": e.get("issued"), "score": e.get("score"),
                  "model": e.get("model"), "operator": e.get("operator"), "actual": e.get("actual")} for e in ledger[-120:]],
     "importance": importance, "lab": {k: lab[k] for k in ("load", "nyc", "test_from", "test_to", "weather") if k in lab},
-    "upgrade": {"version": 2, "from": "2026-12-04", "why": "Tested on June to November 2026 with weather as it looked a day ahead: version 1 missed by 2.92% statewide, the grid operator by 2.81%, version 2 by 2.46%."},
+    "upgrade": {"version": 3, "from": "2026-12-06", "why": lab.get("why", "Adds temperatures of recent hours and days, and a rooftop solar step for the areas outside New York City.")},
 }
 json.dump(site, open(SITE_OUT, "w"), separators=(",", ":"))
 print("wrote", SITE_OUT, "and", LEDGER, "entries:", len(ledger), flush=True)

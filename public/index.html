@@ -453,7 +453,7 @@
     </section>
     <aside class="card">
       <div class="when">How it learns</div>
-      <p class="hint" style="font-size:13px;color:var(--ink2)">Every morning the model retrains on every day of history since 2023, including yesterday. It forecasts each of New York's 11 pricing areas separately, hour by hour, then adds them up for the state. Inputs: three independent weather forecasts (American, European and German) averaged across 20 locations, the calendar, holidays, NYC events and recent demand. When a day ends, its forecast is scored against what really happened and kept in a permanent record, so you can watch the accuracy over time.</p>
+      <p class="hint" style="font-size:13px;color:var(--ink2)">Every morning the model retrains on every day of history since 2023, including yesterday. It forecasts each of New York's 11 pricing areas separately, hour by hour, then adds them up for the state. Inputs: three independent weather forecasts (American, European and German) averaged across 20 locations, temperatures of the past hours and days, the calendar, holidays, NYC events and recent demand. Outside New York City it first forecasts demand as if there were no rooftop solar panels, then subtracts a separate forecast of what those panels will produce. The forecast is saved around 1 AM, before the 5 AM deadline for bids into the next day's power market. When a day ends, its forecast is scored against what really happened and kept in a permanent record, so you can watch the accuracy over time.</p>
       <p class="hint" style="font-size:13px;color:var(--ink2)">The grid operator's forecast is the professional benchmark: it is what New York's grid is actually planned around.</p>
     </aside>
   </div>
@@ -955,7 +955,7 @@ function lineChart(svgId, scrubId, series, opts){
 }
 function inputRow(box, k, v){ const r = document.createElement("div"); r.className = "inp"; const a = document.createElement("span"); a.textContent = k; const b = document.createElement("b"); b.textContent = v; r.append(a, b); box.appendChild(r); }
 function renderFc(){
-  { const U = FC.data && FC.data.upgrade, u = $("fcUpgrade"); if(U){ u.hidden = false; u.textContent = `New model from ${fmtD(U.from, true)}: it forecasts each of New York's 11 pricing areas separately, using three weather sources. Earlier days were forecast by the previous model. ${U.why}`; } }
+  { const U = FC.data && FC.data.upgrade, u = $("fcUpgrade"); if(U){ u.hidden = false; u.textContent = `Model version ${U.version} from ${fmtD(U.from, true)}. ${U.why} Earlier days were forecast by earlier versions.`; } }
   const F = FC.data, a = FC.area, nm = a === "load" ? "New York State" : "New York City";
   document.querySelectorAll("#fcArea button").forEach(b => b.setAttribute("aria-pressed", b.dataset.a === a));
   const ours = F.model[a], op = F.operator ? F.operator[a] : null, pk = ours.indexOf(Math.max(...ours));
