@@ -2,8 +2,9 @@ name: Daily demand forecast
 
 on:
   schedule:
-    - cron: "17 14 * * *"   # about 9 AM New York time, after yesterday's grid data is final
-    - cron: "47 19 * * *"   # backup, about 2:45 PM New York time: GitHub sometimes skips a scheduled run.
+    - cron: "17 6 * * *"    # about 1:15 AM New York time (2:15 AM in summer): yesterday is complete, and the forecast is out
+                            # well before the 5 AM deadline for bids into tomorrow's power market, even if GitHub starts late
+    - cron: "47 7 * * *"    # backup, about 2:45 AM New York time: GitHub sometimes skips or delays a scheduled run.
                             # Safe to run twice: a forecast that is already saved is locked and never replaced.
   push:
     branches: [main]

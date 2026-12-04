@@ -56,9 +56,10 @@ YEST = TODAY - pd.Timedelta(days=1)
 print("forecasting", TARGET.date(), "model version", MODEL_VERSION, flush=True)
 
 # ---------- statewide and NYC actuals for scoring (from build_data.py output, as before) ----------
-index = json.load(open(os.path.join(DATA, "index.json"))); S = index["series"]
 rows = []
-for f in sorted(os.listdir(DATA)):
+HAVE_GRID = os.path.exists(os.path.join(DATA, "index.json"))   # absent only when the lab reuses this file
+if HAVE_GRID: S = json.load(open(os.path.join(DATA, "index.json")))["series"]
+for f in (sorted(os.listdir(DATA)) if HAVE_GRID else []):
     if not re.fullmatch(r"\d{4}-\d{2}\.json", f): continue  # only the monthly demand files
     for d, H in json.load(open(os.path.join(DATA, f))).items():
         for h, r in enumerate(H): rows.append((d, h, r[S.index("load")], r[S.index("nyc")]))

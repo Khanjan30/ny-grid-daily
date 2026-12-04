@@ -6,7 +6,7 @@ on:
     inputs:
       script:
         description: Lab script to run
-        default: lab3.py
+        default: lab4.py
 concurrency:
   group: forecast-lab
   cancel-in-progress: false
@@ -22,6 +22,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pandas numpy scikit-learn holidays pyarrow
+      - name: Reuse the live model's downloaded weather and demand history (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: forecast/wx_cache
+          key: wx-lab-none
+          restore-keys: wx-
       - name: Run lab
         working-directory: forecast
         run: python -u ${{ inputs.script }} 2>&1 | grep -v -i "warning\|frame.insert\|return w.drop"
