@@ -65,6 +65,16 @@ jobs:
         with:
           path: forecast/wx_cache
           key: wx-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Save the forecast (first, so the shadow checks can never delay it)
+        run: |
+          git config user.name "grid-pulse-bot"
+          git config user.email "grid-pulse-bot@users.noreply.github.com"
+          git add forecast/history/ledger.json forecast/history/track_record.csv forecast/history/backtest_seed.json forecast/lab_results.json public/forecast.json
+          for p in forecast/history/shadow_* forecast/history/model_v*_ledger.json public/compare.json; do git add "$p" 2>/dev/null || true; done   # extras must never block saving the live forecast
+          git diff --cached --quiet && echo "nothing new" && exit 0
+          git commit -m "Forecast for $(python -c 'import json;print(json.load(open("public/forecast.json"))["target"])')"
+          git pull --rebase
+          git push
       - name: Shadow check, model version 2 (30 days only, never touches the live record)
         if: github.event.inputs.dry_run != 'yes'
         continue-on-error: true
@@ -82,13 +92,14 @@ jobs:
       - name: Put every version's forecast side by side for the site
         continue-on-error: true
         run: python forecast/compare.py
-      - name: Save the forecast
+      - name: Save the shadow checks and the comparison
+        if: always()
         run: |
           git config user.name "grid-pulse-bot"
           git config user.email "grid-pulse-bot@users.noreply.github.com"
           git add forecast/history/ledger.json forecast/history/track_record.csv forecast/history/backtest_seed.json forecast/lab_results.json public/forecast.json
           for p in forecast/history/shadow_* forecast/history/model_v*_ledger.json public/compare.json; do git add "$p" 2>/dev/null || true; done   # extras must never block saving the live forecast
           git diff --cached --quiet && echo "nothing new" && exit 0
-          git commit -m "Forecast for $(python -c 'import json;print(json.load(open("public/forecast.json"))["target"])')"
+          git commit -m "Shadow checks and model comparison for $(python -c 'import json;print(json.load(open("public/forecast.json"))["target"])')"
           git pull --rebase
           git push
