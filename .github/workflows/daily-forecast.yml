@@ -16,6 +16,9 @@ on:
       dry_run:
         description: "Type yes to test the whole run without saving anything"
         required: false
+      backtest:
+        description: "Type yes to redo the fair test (June to November 2026) and replace the test-run days"
+        required: false
 
 permissions:
   contents: write
@@ -51,6 +54,7 @@ jobs:
         env:
           TARGET_DATE: ${{ github.event.inputs.target_date }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
+          BACKTEST: ${{ github.event.inputs.backtest }}
         run: python forecast/daily.py
       - name: Keep downloaded history for next time, even if a later step fails
         if: always()

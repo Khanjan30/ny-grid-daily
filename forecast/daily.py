@@ -244,6 +244,41 @@ os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
 ledger = json.load(open(LEDGER)) if os.path.exists(LEDGER) else []
 by = {e["date"]: e for e in ledger}
 tday = TARGET.strftime("%Y-%m-%d")
+
+# ---------- one-off (BACKTEST=yes): replace the old test-run days with a fair test of this model ----------
+# Retrain at the start of each month on data before it only, forecast every day of that month, June to November 2026.
+# Weather is the forecast as it stood a day ahead, the same as the live model sees. Old test-run days are removed.
+if os.environ.get("BACKTEST", "").strip().lower() == "yes":
+    BT_FROM, BT_TO = pd.Timestamp("2026-06-01"), pd.Timestamp("2026-11-30")
+    def iso_month(m):
+        z = zipfile.ZipFile(io.BytesIO(get(f"{NY}/isolf/{m:%Y%m%d}isolf_csv.zip"))); out = []
+        for n in z.namelist():
+            d = pd.read_csv(z.open(n)); d["ts"] = pd.to_datetime(d["Time Stamp"])
+            out.append(d[d.ts.dt.normalize() == pd.to_datetime(n[:8]) + pd.Timedelta(days=1)])
+        return pd.concat(out)
+    iso = pd.concat([iso_month(m) for m in pd.date_range(BT_FROM - pd.DateOffset(months=1), BT_TO, freq="MS")])
+    iso = iso.groupby([iso.ts.dt.normalize(), iso.ts.dt.hour])[["NYISO", "N.Y.C."]].mean()
+    bt = {}
+    for m in pd.date_range(BT_FROM, BT_TO, freq="MS"):
+        te = df[(df.date >= m) & (df.date < m + pd.DateOffset(months=1))]; parts = {}
+        for z in ZONES:
+            tr = df[df[z].notna() & df[f"{z}_lag7"].notna() & (df.date < m)]
+            parts[z] = HistGradientBoostingRegressor(**P).fit(tr[FEATS[z]], tr[z]).predict(te[FEATS[z]])
+        te = te.assign(p_load=sum(parts[z] for z in ZONES), p_nyc=parts["N.Y.C."])
+        for d, g in te.groupby("date"):
+            g = g.sort_values("hour")
+            if len(g) != 24: continue
+            try: op = iso.loc[d].reindex(range(24)).ffill().bfill()
+            except KeyError: op = None
+            bt[d.strftime("%Y-%m-%d")] = {"date": d.strftime("%Y-%m-%d"), "kind": "backtest", "version": MODEL_VERSION,
+                "model": {"load": [round(float(v)) for v in g.p_load], "nyc": [round(float(v)) for v in g.p_nyc]},
+                "operator": {"load": [round(float(v)) for v in op["NYISO"]], "nyc": [round(float(v)) for v in op["N.Y.C."]]} if op is not None else None}
+        print("  fair test month", m.strftime("%Y-%m"), "done", flush=True)
+    removed = [d for d, e in by.items() if e.get("kind") == "backtest"]
+    for d in removed: del by[d]
+    for d, e in bt.items():
+        if d not in by: by[d] = e   # never touch a live forecast
+    print("fair test: removed", len(removed), "old test-run days, added", len(bt), flush=True)
 entry = by.get(tday, {"date": tday})
 if os.environ.get("DRY_RUN", "").strip().lower() == "yes":
     print("dry run: nothing saved. tomorrow state", pred["load"], "nyc", pred["nyc"], flush=True); raise SystemExit
