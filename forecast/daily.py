@@ -349,6 +349,14 @@ if os.environ.get("BACKTEST", "").strip().lower() == "yes":
         if d not in by: by[d] = e   # never touch a live forecast
     print("fair test: removed", len(removed), "old test-run days, added", len(bt), flush=True)
 entry = by.get(tday, {"date": tday})
+# this version's own record: its forecast for every day, even days when another version was the official one
+OWN = os.path.join(HERE, "history", f"model_v{MODEL_VERSION}_ledger.json")
+if os.environ.get("DRY_RUN", "").strip().lower() != "yes" and TARGET > TODAY:
+    own = json.load(open(OWN)) if os.path.exists(OWN) else []
+    if not any(e["date"] == tday for e in own):   # locked once saved, like the live record
+        own.append({"date": tday, "kind": "live", "version": MODEL_VERSION, "issued": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+                    "model": pred, "operator": iso_for(TARGET)})
+        json.dump(sorted(own, key=lambda e: e["date"]), open(OWN, "w"), separators=(",", ":"))
 if os.environ.get("DRY_RUN", "").strip().lower() == "yes":
     print("dry run: nothing saved. tomorrow state", pred["load"], "nyc", pred["nyc"], flush=True); raise SystemExit
 # A live forecast is locked once made: later runs never change it, so the record can't be rewritten with hindsight.

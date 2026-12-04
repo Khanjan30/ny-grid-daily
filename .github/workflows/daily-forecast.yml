@@ -79,12 +79,15 @@ jobs:
           SHADOW: "1"
           TARGET_DATE: ${{ github.event.inputs.target_date }}
         run: python forecast/daily_v1.py
+      - name: Put every version's forecast side by side for the site
+        continue-on-error: true
+        run: python forecast/compare.py
       - name: Save the forecast
         run: |
           git config user.name "grid-pulse-bot"
           git config user.email "grid-pulse-bot@users.noreply.github.com"
           git add forecast/history/ledger.json forecast/history/track_record.csv forecast/history/backtest_seed.json forecast/lab_results.json public/forecast.json
-          git add forecast/history/shadow_* 2>/dev/null || true   # the shadow check must never block saving the live forecast
+          for p in forecast/history/shadow_* forecast/history/model_v*_ledger.json public/compare.json; do git add "$p" 2>/dev/null || true; done   # extras must never block saving the live forecast
           git diff --cached --quiet && echo "nothing new" && exit 0
           git commit -m "Forecast for $(python -c 'import json;print(json.load(open("public/forecast.json"))["target"])')"
           git pull --rebase
