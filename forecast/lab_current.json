@@ -1,0 +1,28 @@
+{
+ "test_from": "2026-06-01",
+ "test_to": "2026-11-30",
+ "weather": "forecasts as they stood a day ahead",
+ "load": {
+  "full model": [
+   2.01
+  ],
+  "previous model": [
+   2.48
+  ],
+  "grid operator forecast": [
+   2.81
+  ]
+ },
+ "nyc": {
+  "full model": [
+   2.4
+  ],
+  "previous model": [
+   2.43
+  ],
+  "grid operator forecast": [
+   2.77
+  ]
+ },
+ "why": "Adds temperatures of the past hours and days, and a rooftop solar step outside New York City. Fair test, June to November 2026: statewide miss 2.01% (version 2: 2.48%, grid operator: 2.81%)."
+}
