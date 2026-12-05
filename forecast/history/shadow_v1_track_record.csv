@@ -1,3 +1,5 @@
 date,kind,issued,area,model_error_pct,operator_error_pct,model_peak_mw,operator_peak_mw,actual_peak_mw
 2026-12-03,live,2026-12-02T23:44Z,state,2.6,2.02,18345,18604,18855
 2026-12-03,live,2026-12-02T23:44Z,nyc,1.68,0.53,5992,6072,6071
+2026-12-04,live,2026-12-03T16:55Z,state,1.76,1.49,18437,18158,18319
+2026-12-04,live,2026-12-03T16:55Z,nyc,1.97,1.47,5918,5924,5906
