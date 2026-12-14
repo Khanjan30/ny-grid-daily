@@ -389,3 +389,5 @@ date,kind,model_version,issued,area,model_error_pct,operator_error_pct,model_pea
 2026-12-11,live,3,2026-12-10T22:49Z,nyc,1.24,1.0,6117,6108,6060
 2026-12-12,live,3,2026-12-11T23:30Z,state,1.41,1.79,17979,18012,18352
 2026-12-12,live,3,2026-12-11T23:30Z,nyc,1.33,0.8,5466,5576,5565
+2026-12-13,live,3,2026-12-12T22:16Z,state,inf,inf,18172,17747,18395
+2026-12-13,live,3,2026-12-12T22:16Z,nyc,inf,inf,5502,5469,5533
