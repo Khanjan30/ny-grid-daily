@@ -2,5 +2,11 @@
   "buildCommand": "python3 build_data.py public",
   "outputDirectory": "public",
   "installCommand": "echo skip",
-  "framework": null
+  "framework": null,
+  "crons": [
+    {
+      "path": "/api/run-forecast",
+      "schedule": "10 6 * * *"
+    }
+  ]
 }
