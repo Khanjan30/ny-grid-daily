@@ -372,9 +372,11 @@ def err(p, a):
     p, a = np.array(p, float), np.array(a, float)
     return {"mape": round(float(np.mean(np.abs(p - a) / a) * 100), 2), "peak_err": round(float((p.max() - a.max()) / a.max() * 100), 2)}
 for d, e in by.items():
+    if "actual" in e and min(min(e["actual"]["load"]), min(e["actual"]["nyc"])) <= 0:
+        e.pop("actual", None); e.pop("score", None)   # an hour was missing when it was first scored: score again once complete
     if d in actual and "actual" not in e:
         g = actual[d].sort_values("hour")
-        if len(g) == 24:
+        if len(g) == 24 and g["load"].min() > 0 and g["nyc"].min() > 0:   # only a complete day is scored
             e["actual"] = {"load": [round(v) for v in g["load"]], "nyc": [round(v) for v in g["nyc"]]}
     if "actual" in e:
         e["score"] = {src: {tgt: err(e[src][tgt], e["actual"][tgt]) for tgt in TARGETS} for src in ("model", "operator") if e.get(src)}

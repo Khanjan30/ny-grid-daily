@@ -21,7 +21,7 @@ def add(e, version, live=False):
     v = d["versions"].setdefault(str(version), {"issued": e.get("issued"), "load": e["model"]["load"], "nyc": e["model"]["nyc"]})
     if live: d["live_version"] = version
     if e.get("operator") and not d.get("operator"): d["operator"] = e["operator"]
-    if e.get("actual") and not d.get("actual"): d["actual"] = e["actual"]
+    if e.get("actual") and min(min(e["actual"]["load"]), min(e["actual"]["nyc"])) > 0 and not d.get("actual"): d["actual"] = e["actual"]
 for e in load("ledger.json"): add(e, e.get("version", 1), live=True)
 for n, v in (("shadow_v1_ledger.json", 1), ("shadow_v2_ledger.json", 2), ("model_v3_ledger.json", 3)):
     for e in load(n): add(e, v)
