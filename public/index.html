@@ -54,6 +54,7 @@
   .kpi-v small{font-size:14px;font-weight:600;color:var(--ink2);margin-left:3px}
   .kpi-d{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--ink3)}
   .pill{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--raise);color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .pill.op{background:color-mix(in srgb,var(--ink3) 18%,transparent);color:var(--ink2)}
   .pill.good{background:color-mix(in srgb,var(--clean) 14%,transparent);color:var(--clean)}
   .pill.bad{background:color-mix(in srgb,var(--gas) 18%,transparent);color:var(--warn-ink)}
   .spark{display:block;width:100%;height:30px;margin-top:6px;overflow:visible}
@@ -482,7 +483,7 @@
   <section class="card" style="margin-top:12px">
     <details id="cmpMore">
       <summary class="chart-title" style="cursor:pointer">See the numbers behind the track record</summary>
-      <p class="hero-p" style="margin:8px 0 10px">The miss in percent is the average hourly gap between the forecast and actual use. The miss in gigawatt-hours (GWh) adds up those hourly gaps, so you can see how much power was forecast wrong. One GWh is roughly what 1,000 homes use in a month. The closer forecast each day is in green.</p>
+      <p class="hero-p" style="margin:8px 0 10px">"Off by" adds up how far the forecast was from actual demand in each hour, in gigawatt-hours (GWh). The small number under it is the same miss as a percent. One GWh is roughly what 1,000 homes use in a month.</p>
       <div class="tablewrap show" style="max-height:none;overflow-x:auto;max-width:100%"><table id="cmpTable" style="font-size:12px;white-space:nowrap"></table></div>
       <p class="hero-p" style="margin-top:10px">All model versions and hourly numbers: <a href="https://raw.githubusercontent.com/Khanjan30/ny-grid-daily/main/reports/Grid_Pulse_Forecast_Results.xlsx">download the Excel workbook</a>.</p>
     </details>
@@ -996,14 +997,26 @@ function renderCmp(){
   if(d.operator){ const os = d.score && d.score.operator && d.score.operator[a];
     box.appendChild(kpi({label:"Grid operator", value: os != null ? os.toFixed(1) : (sum(d.operator[a])/1000).toFixed(0), unit: os != null ? "% miss" : "GWh forecast", ctx: os != null ? `${gap(d.operator[a]).toFixed(1)} GWh off` : "the benchmark"})); }
   const t = $("cmpTable"); t.innerHTML = "";
-  const row = (cells, tag, bold) => { const tr = document.createElement("tr"); cells.forEach(c => { const x = document.createElement(tag); x.textContent = c; if(bold) x.style.fontWeight = "600"; tr.appendChild(x); }); t.appendChild(tr); };
-  row(["Day", "Used, GWh", "Our miss", "GWh", "Operator miss", "GWh"], "th");
+  const cell = (tr, tag, main, sub, opt) => { const x = document.createElement(tag); opt = opt || {};
+    if(opt.pill){ const p = document.createElement("span"); p.className = `pill ${opt.pill}`; p.textContent = main; x.appendChild(p); }
+    else { const m = document.createElement("div"); m.textContent = main; if(opt.bold) m.style.fontWeight = "650"; x.appendChild(m); }
+    if(sub){ const d = document.createElement("div"); d.textContent = sub; d.style.cssText = "font-size:11px;color:var(--ink3);margin-top:2px"; x.appendChild(d); }
+    if(opt.left) x.style.textAlign = "left"; tr.appendChild(x); return x; };
+  const hr = document.createElement("tr"); [["Day", 1], ["Actual demand"], ["Winner", 1], ["Ours off by"], ["Operator off by"]].forEach(([h, l]) => cell(hr, "th", h, null, {left:l})); t.appendChild(hr);
   let U = 0, GO = 0, GP = 0;
-  F.slice().reverse().forEach(x => { const A = x.actual[a], u = sum(A)/1000, g1 = sum(pub(x)[a].map((v, h) => Math.abs(v - A[h])))/1000, g2 = sum(x.operator[a].map((v, h) => Math.abs(v - A[h])))/1000, s1 = pub(x).score[a], s2 = x.score.operator[a];
-    U += u; GO += g1; GP += g2;
-    row([new Date(x.date + "T12:00").toLocaleDateString("en-US", {month:"short", day:"numeric"}), u.toFixed(0), s1.toFixed(2) + "%", g1.toFixed(1), s2.toFixed(2) + "%", g2.toFixed(1)], "td");
-    const c = t.lastChild.children, w = s1 < s2 ? [2, 3] : [4, 5]; w.forEach(k => { c[k].style.color = cssv("--clean"); c[k].style.fontWeight = "600"; }); });
-  if(F.length) row([`All ${F.length} days`, U.toFixed(0), ours.toFixed(2) + "%", GO.toFixed(1), op.toFixed(2) + "%", GP.toFixed(1)], "td", true);
+  F.slice().reverse().forEach(x => { const A = x.actual[a], u = sum(A)/1000, g1 = sum(pub(x)[a].map((v, h) => Math.abs(v - A[h])))/1000, g2 = sum(x.operator[a].map((v, h) => Math.abs(v - A[h])))/1000, s1 = pub(x).score[a], s2 = x.score.operator[a], w = s1 < s2;
+    U += u; GO += g1; GP += g2; const tr = document.createElement("tr");
+    cell(tr, "td", new Date(x.date + "T12:00").toLocaleDateString("en-US", {month:"short", day:"numeric"}), null, {left:1});
+    cell(tr, "td", `${u.toFixed(0)} GWh`);
+    cell(tr, "td", w ? "Ours" : "Operator", null, {pill: w ? "good" : "op", left:1});
+    cell(tr, "td", `${g1.toFixed(1)} GWh`, `${s1.toFixed(1)}%`, {bold:w});
+    cell(tr, "td", `${g2.toFixed(1)} GWh`, `${s2.toFixed(1)}%`, {bold:!w});
+    t.appendChild(tr); });
+  if(F.length){ const tr = document.createElement("tr"); tr.style.borderTop = "2px solid var(--ink3)";
+    cell(tr, "td", `All ${F.length} days`, null, {left:1, bold:1}); cell(tr, "td", `${Math.round(U).toLocaleString()} GWh`, null, {bold:1});
+    cell(tr, "td", `Ours ${won} of ${F.length}`, null, {pill:"good", left:1});
+    cell(tr, "td", `${GO.toFixed(0)} GWh`, `${ours.toFixed(2)}% a day`, {bold:1}); cell(tr, "td", `${GP.toFixed(0)} GWh`, `${op.toFixed(2)}% a day`, {bold:1}); t.appendChild(tr); }
+
 }
 function lineChart(svgId, scrubId, series, opts){
   const svg = $(svgId); svg.innerHTML = "";
