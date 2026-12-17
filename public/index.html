@@ -54,6 +54,7 @@
   .kpi-v small{font-size:14px;font-weight:600;color:var(--ink2);margin-left:3px}
   .kpi-d{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--ink3)}
   .pill{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--raise);color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+  #cmpTable .pill.good{background:var(--clean);color:#fff}
   .pill.op{background:color-mix(in srgb,var(--ink3) 18%,transparent);color:var(--ink2)}
   .pill.good{background:color-mix(in srgb,var(--clean) 14%,transparent);color:var(--clean)}
   .pill.bad{background:color-mix(in srgb,var(--gas) 18%,transparent);color:var(--warn-ink)}
@@ -999,7 +1000,7 @@ function renderCmp(){
   const t = $("cmpTable"); t.innerHTML = "";
   const cell = (tr, tag, main, sub, opt) => { const x = document.createElement(tag); opt = opt || {};
     if(opt.pill){ const p = document.createElement("span"); p.className = `pill ${opt.pill}`; p.textContent = main; x.appendChild(p); }
-    else { const m = document.createElement("div"); m.textContent = main; if(opt.bold) m.style.fontWeight = "650"; x.appendChild(m); }
+    else { const m = document.createElement("div"); m.textContent = main; if(opt.bold) m.style.fontWeight = "650"; if(opt.win) m.style.color = "var(--clean)"; x.appendChild(m); }
     if(sub){ const d = document.createElement("div"); d.textContent = sub; d.style.cssText = "font-size:11px;color:var(--ink3);margin-top:2px"; x.appendChild(d); }
     if(opt.left) x.style.textAlign = "left"; tr.appendChild(x); return x; };
   const hr = document.createElement("tr"); [["Day", 1], ["Actual demand"], ["Winner", 1], ["Ours off by"], ["Operator off by"]].forEach(([h, l]) => cell(hr, "th", h, null, {left:l})); t.appendChild(hr);
@@ -1009,7 +1010,7 @@ function renderCmp(){
     cell(tr, "td", new Date(x.date + "T12:00").toLocaleDateString("en-US", {month:"short", day:"numeric"}), null, {left:1});
     cell(tr, "td", `${u.toFixed(0)} GWh`);
     cell(tr, "td", w ? "Ours" : "Operator", null, {pill: w ? "good" : "op", left:1});
-    cell(tr, "td", `${g1.toFixed(1)} GWh`, `${s1.toFixed(1)}%`, {bold:w});
+    cell(tr, "td", `${g1.toFixed(1)} GWh`, `${s1.toFixed(1)}%`, {bold:w, win:w});
     cell(tr, "td", `${g2.toFixed(1)} GWh`, `${s2.toFixed(1)}%`, {bold:!w});
     t.appendChild(tr); });
   if(F.length){ const tr = document.createElement("tr"); tr.style.borderTop = "2px solid var(--ink3)";
