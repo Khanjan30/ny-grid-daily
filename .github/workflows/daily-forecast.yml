@@ -6,7 +6,6 @@ on:
     # because GitHub's scheduler often starts free-account runs hours late. This is only a safety net if that call fails:
     # a second run on the same day changes nothing, because a saved forecast is locked.
     - cron: "37 8 * * *"
-                            # Safe to run twice: a forecast that is already saved is locked and never replaced.
   push:
     branches: [main]
     paths: ["forecast/*.py", "forecast/model_config.json", ".github/workflows/daily-forecast.yml"]
@@ -30,7 +29,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    # The backup run only does work if tonight's 1 AM run did not save tomorrow's forecast.
+    # Otherwise it stops here, so it cannot hit weather-service limits or send failure emails for nothing.
+    runs-on: ubuntu-latest
+    outputs:
+      needed: ${{ steps.c.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: public/forecast.json
+          sparse-checkout-cone-mode: false
+      - id: c
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "needed=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          tomorrow=$(TZ=America/New_York date -d tomorrow +%F)
+          saved=$(python3 -c "import json;print(json.load(open('public/forecast.json')).get('target',''))" 2>/dev/null || echo "")
+          if [ "$saved" = "$tomorrow" ]; then echo "Forecast for $tomorrow is already saved and locked. Nothing to do."; echo "needed=false" >> "$GITHUB_OUTPUT"
+          else echo "needed=true" >> "$GITHUB_OUTPUT"; fi
+
   forecast:
+    needs: check
+    if: needs.check.outputs.needed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 240   # the very first run of model version 2 downloads 4 years of weather; later runs take minutes
     steps:
