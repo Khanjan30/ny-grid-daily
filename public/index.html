@@ -212,6 +212,22 @@
   .sb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px}
   .sb-t{flex:1 1 260px;display:flex;flex-direction:column;gap:3px} .sb-k{font-family:var(--head);font-size:18px;font-weight:700} .sb-s{font-size:13.5px;color:var(--ink2)}
   .sb-v{display:flex;flex-direction:column;align-items:center;min-width:96px} .sb-n{font-family:var(--head);font-size:30px;font-weight:700;color:var(--clean);font-variant-numeric:tabular-nums} .sb-op{color:var(--ink3)}
+  .sb-n.behind{color:var(--warn-ink)} .sb-n.even{color:var(--ink2)}
+  @media(max-width:640px){ .sb{justify-content:center} .sb-t{flex:1 1 100%} }
+  [data-theme="dark"] header .tabs button[aria-pressed="true"]{background:var(--ink)}
+  .strip-days{display:flex;gap:3px;height:92px;margin-top:10px}
+  .sday{flex:1 1 0;min-width:0;padding:0;border:0;border-radius:6px;background:none;cursor:pointer;position:relative}
+  .sday:hover{background:var(--raise)} .sday[aria-pressed="true"]{background:var(--raise);box-shadow:inset 0 0 0 1.5px var(--ink2)}
+  .sday::before{content:"";position:absolute;left:-2px;right:-2px;top:50%;height:1px;background:var(--axis)}
+  .sday i{position:absolute;left:18%;right:18%;max-width:26px;margin:0 auto;border-radius:3px}
+  .sday.won i{bottom:50%;background:var(--clean)} .sday.lost i{top:50%;background:var(--gas)}
+  .sday.tied i{top:calc(50% - 3px);height:6px;background:var(--ink3)}
+  .strip-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);margin-top:4px}
+  .strip-key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2);margin-top:8px}
+  .strip-key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+  .skel{display:block;border-radius:7px;background:linear-gradient(90deg,var(--raise) 25%,var(--hair) 50%,var(--raise) 75%);background-size:200% 100%;animation:skel 1.4s linear infinite}
+  @keyframes skel{from{background-position:200% 0}to{background-position:-200% 0}}
+  @media(prefers-reduced-motion:reduce){.skel{animation:none}}
   .sb-l{font-size:12.5px;color:var(--ink2)} .sb-vs{font-size:13px;color:var(--ink3)}
   .ts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:10px}
   .ts{background:var(--raise);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
@@ -263,7 +279,7 @@
     <h2 class="fc-head" id="nowHead"></h2>
     <p class="hero-p" id="nowSub" style="margin-top:6px"></p>
   </section>
-  <div class="kpis" id="nowKpis"></div>
+  <div class="kpis" id="nowKpis"><div class="kpi" aria-hidden="true"><span class="skel" style="width:55%;height:13px;margin-top:2px"></span><span class="skel" style="width:70%;height:27px;margin:9px 0"></span><span class="skel" style="width:85%;height:16px"></span><span class="skel" style="height:30px;margin:8px 0 4px"></span></div><div class="kpi" aria-hidden="true"><span class="skel" style="width:55%;height:13px;margin-top:2px"></span><span class="skel" style="width:70%;height:27px;margin:9px 0"></span><span class="skel" style="width:85%;height:16px"></span><span class="skel" style="height:30px;margin:8px 0 4px"></span></div><div class="kpi" aria-hidden="true"><span class="skel" style="width:55%;height:13px;margin-top:2px"></span><span class="skel" style="width:70%;height:27px;margin:9px 0"></span><span class="skel" style="width:85%;height:16px"></span><span class="skel" style="height:30px;margin:8px 0 4px"></span></div><div class="kpi" aria-hidden="true"><span class="skel" style="width:55%;height:13px;margin-top:2px"></span><span class="skel" style="width:70%;height:27px;margin:9px 0"></span><span class="skel" style="width:85%;height:16px"></span><span class="skel" style="height:30px;margin:8px 0 4px"></span></div></div>
   <section class="card score-card" id="todayScore" hidden>
     <div class="sb">
       <div class="sb-t"><span class="sb-k"><span id="sbTitle">Forecast race today</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Our forecast for today was locked last evening and cannot be changed. After each finished hour we compare both forecasts with what New York really used. The number is the average miss in percent, so lower wins.">i</button></span><span class="sb-s" id="tsSub"></span></div>
@@ -277,6 +293,7 @@
       <div class="chart-head"><span class="chart-title" id="nowTitle">Today so far</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Each color is one source of power, stacked to show the total New York is using. The dashed line is what the grid operator expected. Tap or drag across the chart to see any moment.">i</button><span class="chart-sub">since midnight</span></div>
       <div class="legend" id="nowLegend"></div>
       <div class="scrub" id="nowScrub"></div>
+      <span class="skel" id="nowSkel" aria-hidden="true" style="height:240px;margin-top:10px"></span>
       <svg id="nowChart" class="fcsvg" role="img" aria-label="Today's power mix so far"></svg>
     </section>
   </div>
@@ -472,6 +489,12 @@
     <div class="controls">
       <div class="seg" id="cmpArea"><button data-a="load" aria-pressed="true">New York State</button><button data-a="nyc">New York City</button></div>
     </div>
+  </section>
+  <section class="card" id="stripCard" style="margin-bottom:12px" hidden>
+    <div class="chart-head"><span class="chart-title">Every day, won or lost</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="One bar per finished day. Up means our forecast was closer, down means the grid operator's was. A taller bar is a bigger gap. A dot is a tie: both misses round to the same number. Tap a day to see it below.">i</button></div>
+    <div class="strip-days" id="cmpStrip" role="group" aria-label="Result for each day"></div>
+    <div class="strip-ends"><span id="stripFrom"></span><span id="stripTo"></span></div>
+    <div class="strip-key" id="stripKey"></div>
   </section>
   <section class="card">
     <div class="chart-head"><span class="chart-title" id="cmpTitle">Our forecast against what happened</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Our forecast is saved and locked before the day starts, and it can never be changed. The dashed line is the grid operator's own forecast. The black line is what New York actually used.">i</button><span class="chart-sub" id="cmpDate"></span><span class="spacer"></span>
@@ -961,6 +984,23 @@ const CMP = {data:null, i:null, area:"load"};
 const sum = v => v.reduce((x, y) => x + y, 0);
 const pub = d => d.versions[String(d.live_version)] || null;
 const fin = d => d.actual && pub(d) && pub(d).score && d.score && d.score.operator;
+// 1 = ours closer, -1 = operator closer, 0 = tie (both misses show as the same number)
+const duel = (ours, op) => ours.toFixed(1) === op.toFixed(1) ? 0 : ours < op ? 1 : -1;
+const dayDuel = (d, a) => duel(pub(d).score[a], d.score.operator[a]);
+function renderStrip(D, F, a){
+  $("stripCard").hidden = !F.length; if(!F.length) return;
+  const days = F.slice(-60), gapOf = d => Math.abs(pub(d).score[a] - d.score.operator[a]), top = Math.max(...days.map(gapOf), .1), box = $("cmpStrip");
+  box.innerHTML = "";
+  days.forEach(d => { const r = dayDuel(d, a), i = D.indexOf(d), b = document.createElement("button"), bar = document.createElement("i");
+    b.type = "button"; b.className = `sday ${r > 0 ? "won" : r < 0 ? "lost" : "tied"}`; if(r) bar.style.height = `${Math.max(5, 46*gapOf(d)/top)}%`;
+    const txt = `${fmtD(d.date, true)}: ${r > 0 ? "ours closer" : r < 0 ? "grid operator closer" : "tie"}, ours ${pub(d).score[a].toFixed(1)}%, grid operator ${d.score.operator[a].toFixed(1)}%`;
+    b.title = txt; b.setAttribute("aria-label", txt); b.setAttribute("aria-pressed", i === CMP.i); b.appendChild(bar);
+    b.onclick = () => { CMP.i = i; renderCmp(); $("cmpStrip").querySelector('[aria-pressed="true"]').focus({preventScroll:true}); }; box.appendChild(b); });
+  $("stripFrom").textContent = fmtDs(days[0].date); $("stripTo").textContent = fmtDs(days[days.length-1].date);
+  const key = $("stripKey"); key.innerHTML = "";
+  [["--clean", "Ours closer", 1], ["--gas", "Grid operator closer", -1], ["--ink3", "Tie", 0]].forEach(([c, n, r]) => { const k = days.filter(d => dayDuel(d, a) === r).length; if(!k && !r) return;
+    const sp = document.createElement("span"), i = document.createElement("i"); i.style.background = `var(${c})`; sp.append(i, `${n}: ${k}`); key.appendChild(sp); });
+}
 async function openCmp(){
   if(!CMP.data){
     try { CMP.data = await fetch("compare.json", {cache:"no-store"}).then(r => { if(!r.ok) throw 0; return r.json(); }); }
@@ -972,10 +1012,11 @@ async function openCmp(){
 function renderCmp(){
   const D = CMP.data.days; if(!D.length){ $("cmpHead").textContent = "No days yet."; return; }
   const a = CMP.area, F = D.filter(fin), place = a === "nyc" ? "New York City" : "New York State";
-  const won = F.filter(d => pub(d).score[a] < d.score.operator[a]).length;
+  const won = F.filter(d => dayDuel(d, a) > 0).length, tied = F.filter(d => dayDuel(d, a) === 0).length;
   const ours = sum(F.map(d => pub(d).score[a])) / (F.length || 1), op = sum(F.map(d => d.score.operator[a])) / (F.length || 1);
-  $("cmpHead").textContent = F.length ? `Our forecast beat the grid operator on ${won} of ${F.length} days` : "No finished days yet";
+  $("cmpHead").textContent = F.length ? `Our forecast beat the grid operator on ${won} of ${F.length} days${tied ? `, with ${tied} tied` : ""}` : "No finished days yet";
   $("cmpSub").textContent = F.length ? `${place}, since ${fmtD(F[0].date, true)}. Average miss: ours ${ours.toFixed(2)}%, the grid operator ${op.toFixed(2)}%. Lower is better.` : "";
+  renderStrip(D, F, a);
   const d = D[CMP.i], f = pub(d), act = d.actual && d.actual[a];
   $("cmpDate").textContent = fmtD(d.date, true);
   $("cmpPrev").disabled = CMP.i <= 0; $("cmpNext").disabled = CMP.i >= D.length - 1;
@@ -993,7 +1034,7 @@ function renderCmp(){
   if(act) box.appendChild(kpi({label:"Actually used", value:(sum(act)/1000).toFixed(0), unit:"GWh", ctx:"whole day"}));
   if(f){ const sc = f.score && f.score[a], os = d.score && d.score.operator && d.score.operator[a];
     box.appendChild(kpi({label:"Our forecast", value: sc != null ? sc.toFixed(1) : (sum(f[a])/1000).toFixed(0), unit: sc != null ? "% miss" : "GWh forecast",
-      pill: sc != null && os != null ? (sc < os ? "beat operator" : "behind operator") : null, tone: sc != null && os != null ? (sc < os ? "good" : "bad") : "",
+      pill: sc != null && os != null ? ["behind operator", "tie", "beat operator"][duel(sc, os) + 1] : null, tone: sc != null && os != null ? ["bad", "", "good"][duel(sc, os) + 1] : "",
       ctx: sc != null ? `${gap(f[a]).toFixed(1)} GWh off` : "locked before the day"})); }
   if(d.operator){ const os = d.score && d.score.operator && d.score.operator[a];
     box.appendChild(kpi({label:"Grid operator", value: os != null ? os.toFixed(1) : (sum(d.operator[a])/1000).toFixed(0), unit: os != null ? "% miss" : "GWh forecast", ctx: os != null ? `${gap(d.operator[a]).toFixed(1)} GWh off` : "the benchmark"})); }
@@ -1005,17 +1046,17 @@ function renderCmp(){
     if(opt.left) x.style.textAlign = "left"; tr.appendChild(x); return x; };
   const hr = document.createElement("tr"); [["Day", 1], ["Actual demand"], ["Winner", 1], ["Ours off by"], ["Operator off by"]].forEach(([h, l]) => cell(hr, "th", h, null, {left:l})); t.appendChild(hr);
   let U = 0, GO = 0, GP = 0;
-  F.slice().reverse().forEach(x => { const A = x.actual[a], u = sum(A)/1000, g1 = sum(pub(x)[a].map((v, h) => Math.abs(v - A[h])))/1000, g2 = sum(x.operator[a].map((v, h) => Math.abs(v - A[h])))/1000, s1 = pub(x).score[a], s2 = x.score.operator[a], w = s1 < s2;
+  F.slice().reverse().forEach(x => { const A = x.actual[a], u = sum(A)/1000, g1 = sum(pub(x)[a].map((v, h) => Math.abs(v - A[h])))/1000, g2 = sum(x.operator[a].map((v, h) => Math.abs(v - A[h])))/1000, s1 = pub(x).score[a], s2 = x.score.operator[a], r = duel(s1, s2), w = r > 0;
     U += u; GO += g1; GP += g2; const tr = document.createElement("tr");
     cell(tr, "td", new Date(x.date + "T12:00").toLocaleDateString("en-US", {month:"short", day:"numeric"}), null, {left:1});
     cell(tr, "td", `${u.toFixed(0)} GWh`);
-    cell(tr, "td", w ? "Ours" : "Operator", null, {pill: w ? "good" : "op", left:1});
+    cell(tr, "td", w ? "Ours" : r ? "Operator" : "Tie", null, {pill: w ? "good" : "op", left:1});
     cell(tr, "td", `${g1.toFixed(1)} GWh`, `${s1.toFixed(1)}%`, {bold:w, win:w});
-    cell(tr, "td", `${g2.toFixed(1)} GWh`, `${s2.toFixed(1)}%`, {bold:!w});
+    cell(tr, "td", `${g2.toFixed(1)} GWh`, `${s2.toFixed(1)}%`, {bold:r < 0});
     t.appendChild(tr); });
   if(F.length){ const tr = document.createElement("tr"); tr.style.borderTop = "2px solid var(--ink3)";
     cell(tr, "td", `All ${F.length} days`, null, {left:1, bold:1}); cell(tr, "td", `${Math.round(U).toLocaleString()} GWh`, null, {bold:1});
-    cell(tr, "td", `Ours ${won} of ${F.length}`, null, {pill:"good", left:1});
+    cell(tr, "td", `Ours ${won} of ${F.length}`, null, {pill: 2*won + tied > F.length ? "good" : "op", left:1});
     cell(tr, "td", `${GO.toFixed(0)} GWh`, `${ours.toFixed(2)}% a day`, {bold:1}); cell(tr, "td", `${GP.toFixed(0)} GWh`, `${op.toFixed(2)}% a day`, {bold:1}); t.appendChild(tr); }
 
 }
@@ -1103,7 +1144,7 @@ function renderTrack(){
   const avg = (rows, src) => { const v = rows.map(h => h.score[src] && h.score[src][a]).filter(Boolean).map(x => x.mape); return v.length ? v.reduce((x,y)=>x+y,0)/v.length : null; };
   const live = H.filter(h => h.kind === "live"), bt = H.filter(h => h.kind === "backtest");
   const withOp = H.filter(h => h.score.operator);
-  const wins = withOp.filter(h => h.score.model[a].mape < h.score.operator[a].mape).length;
+  const wins = withOp.filter(h => duel(h.score.model[a].mape, h.score.operator[a].mape) > 0).length;
   const fmtp = v => v == null ? "n/a" : `${v.toFixed(1)}%`;
   const ours = avg(withOp, "model"), opE = avg(withOp, "operator"), seq = rows => rows.map((h,i) => [i, h.score.model[a] && h.score.model[a].mape]);
   const opSeq = withOp.map((h,i) => [i, h.score.operator[a].mape]);
@@ -1121,7 +1162,7 @@ function renderTrack(){
       spark: spark(opSeq, cssv("--ink3"), null, Math.max(1, opSeq.length - 1))}),
     kpi({label:"Days we beat the operator", value: withOp.length ? `${wins}` : "n/a", unit: withOp.length ? ` of ${withOp.length}` : "",
       pill: withOp.length ? `${Math.round(100*wins/withOp.length)}%` : null, tone: withOp.length ? (wins*2 >= withOp.length ? "good" : "bad") : "", ctx:"of days",
-      info:"Days where our average miss was smaller than the grid operator's."})
+      info:"Days where our average miss was smaller than the grid operator's. Ties, where both round to the same number, do not count as wins."})
   );
   const svg = $("fcTrack"); svg.innerHTML = "";
   const W = Math.max(300, svg.parentNode.clientWidth - 28), small = W < 560, Ht = small ? 170 : 200;
@@ -1196,11 +1237,12 @@ const PZ_SHORT = {"N.Y.C.":"NYC", "LONGIL":"Long Island", "CAPITL":"Albany", "WE
 let PZ_ON = {"N.Y.C.":true, "LONGIL":true, "CAPITL":true, "WEST":true};
 try { const sv = JSON.parse(localStorage.getItem("gp-price-zones") || "null"); if(sv && Object.values(sv).some(Boolean)) PZ_ON = {...PZ_ON, ...sv}; } catch(e) {}
 const clock = m => { const h = Math.floor(m/60), mm = String(m%60).padStart(2,"0"); return `${h%12===0?12:h%12}:${mm} ${h<12?"AM":"PM"}`; };
+function clearSkel(){ const k = $("nowSkel"); if(k) k.remove(); if(document.querySelector("#nowKpis .skel")) $("nowKpis").innerHTML = ""; }
 async function loadNow(){
   try {
     const r = await fetch("/api/now", {cache:"no-store"}); if(!r.ok) throw new Error(r.status);
     LIVE.data = await r.json();
-  } catch(e){ $("nowKicker").textContent = "Live data is not available right now"; $("nowHead").textContent = "The grid operator's live files could not be reached. Try again in a few minutes."; return; }
+  } catch(e){ clearSkel(); $("nowKicker").textContent = "Live data is not available right now"; $("nowHead").textContent = "The grid operator's live files could not be reached. Try again in a few minutes."; return; }
   renderNow();
 }
 function startLive(){ loadNow(); clearInterval(LIVE.timer); LIVE.timer = setInterval(() => { if(!$("tabNow").hidden) loadNow(); }, 5*60*1000); }
@@ -1247,6 +1289,7 @@ function kpi(o){
 }
 const arrow = x => x > 0 ? "▲" : x < 0 ? "▼" : "";
 function renderNow(){
+  clearSkel();
   const D = LIVE.data, S = D.series; if(!S || !S.length){ $("nowHead").textContent = "No live data yet today."; return; }
   const p = S[S.length-1], sup = liveSupply(p) || 1;
   const clean = ["nuclear","hydro","wind","chpe"].reduce((a,k) => a + p[k], 0);
@@ -1395,9 +1438,10 @@ function renderTodayScore(){
   card.hidden = false;
   const ours = err("load", "load", TF.model), op = err("load", "load", opF);
   let won = 0, n = 0; done.forEach(h => { const a = avg(h, "load"), m = TF.model.load[h], o = opF.load && opF.load[h]; if(m == null || o == null) return; n++; if(Math.abs(m-a) <= Math.abs(o-a)) won++; });
+  const now = op == null ? 1 : duel(ours, op); $("sbOurs").className = `sb-n ${now < 0 ? "behind" : now ? "" : "even"}`;
   $("sbOurs").textContent = `${ours.toFixed(1)}%`; $("sbOp").textContent = op != null ? `${op.toFixed(1)}%` : "n/a";
   $("tsSub").textContent = n ? `Average miss, lower wins · ours closer ${won} of ${n} hours so far` : "Average miss, lower wins";
-  $("sbTitle").textContent = op == null ? "How our forecast is doing today" : Math.abs(ours - op) < 0.1 ? "Dead even with the grid operator today" : ours < op ? "Our forecast is closer today" : "The grid operator is closer today";
+  $("sbTitle").textContent = op == null ? "How our forecast is doing today" : now === 0 ? "Dead even with the grid operator today" : now > 0 ? "Our forecast is closer today" : "The grid operator is closer today";
 }
 function renderNowLines(){
   const p = LIVE.data.series[LIVE.data.series.length-1], box = $("nowLines"); box.innerHTML = "";
