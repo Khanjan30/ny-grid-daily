@@ -275,7 +275,7 @@
       </div>
     </div>
     <div class="bleed-wrap" id="nowStage">
-      <div class="wrap hero-note"><div class="chart-head" style="margin:0"><span class="hero-chart-title" id="nowTitle">Today so far</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Each color is one source of power, stacked to show the total New York is using. Cool colors are carbon-free, warm colors are not. The dashed line is what the grid operator expected. The curves are lightly smoothed. Tap or drag across the chart to see the exact reading at any moment.">i</button><span class="chart-sub">since midnight</span></div>
+      <div class="wrap hero-note"><div class="chart-head" style="margin:0"><span class="hero-chart-title" id="nowTitle">Today so far</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Each color is one source of power, stacked to show the total New York State is using. Cool colors are carbon-free, warm colors are not. The dashed line is what the grid operator expected. The curves are lightly smoothed. Tap or drag across the chart to see the exact reading at any moment.">i</button><span class="chart-sub">since midnight</span></div>
       <div class="legend" id="nowLegend"></div><div class="scrub" id="nowScrub" style="margin:0"></div></div>
       <span class="skel" id="nowSkel" aria-hidden="true" style="height:320px;border-radius:0"></span>
       <div class="bleed"><svg id="nowChart" class="fcsvg" role="img" aria-label="Today's power mix so far"></svg></div>
@@ -332,7 +332,7 @@
   <div class="board">
     <section class="card">
       <div class="chart-head">
-        <span class="chart-title" id="mainTitle">Where the power came from</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Every hour of power supplied to New York, split by source. Clean sources sit at the bottom. The black line is total demand. Drag along the strip below to pick dates.">i</button>
+        <span class="chart-title" id="mainTitle">Where the power came from</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Every hour of power supplied to New York State, split by source. Clean sources sit at the bottom. The black line is total demand. Drag along the strip below to pick dates.">i</button>
         <span class="chart-sub" id="mainSub"></span>
       </div>
       <div class="chips" id="chips"></div>
@@ -357,7 +357,7 @@
   </section>
 
   <section class="card" id="yoyCard">
-    <div class="chart-head"><span class="chart-title" id="yoyTitle">Is New York getting cleaner?</span><span class="chart-sub">carbon-free share by month</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Share of power from sources with no smokestack: nuclear, hydro, wind, solar and the Québec cable. One line per year, so you can compare the same month.">i</button></div>
+    <div class="chart-head"><span class="chart-title" id="yoyTitle">Is New York State getting cleaner?</span><span class="chart-sub">carbon-free share by month</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Share of power from sources with no smokestack: nuclear, hydro, wind, solar and the Québec cable. One line per year, so you can compare the same month.">i</button></div>
     <div class="hero-stats" id="yoyStats" style="margin:0 0 16px"></div>
     <div class="legend2" id="yoyLegend"></div>
     <div class="scrub" id="yoyScrub"></div>
@@ -415,7 +415,7 @@
         <aside class="glass panel"><div class="when">What the model sees for tomorrow</div><div class="whensub" id="fcIssued"></div><div id="fcInputs"></div></aside>
       </div>
     </div>
-    <div class="wrap hero-note"><div class="chart-head" style="margin:0"><span class="hero-chart-title">Tomorrow, hour by hour</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Our prediction of how much power New York will use each hour tomorrow. It is saved before the day starts and can never be changed, so it can be graded honestly.">i</button><span class="chart-sub">gigawatts drawn from the grid</span></div>
+    <div class="wrap hero-note"><div class="chart-head" style="margin:0"><span class="hero-chart-title">Tomorrow, hour by hour</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Our prediction of how much power the state or city you picked will use each hour tomorrow. It is saved before the day starts and can never be changed, so it can be graded honestly.">i</button><span class="chart-sub">gigawatts drawn from the grid</span></div>
       <div class="legend2"><span><i class="ln ours"></i>Our forecast</span><span><i class="ln op"></i>Grid operator's forecast</span></div><div class="scrub" id="fcScrub" style="margin:0"></div></div>
     <div class="bleed"><svg id="fcChart" class="fcsvg" role="img" aria-label="Tomorrow's hourly demand forecast"></svg></div>
   </section>
@@ -800,8 +800,8 @@ function renderTiles(){
   const gas = sum("gas");
   const stat = (k, v, sub) => { const d = document.createElement("div"); d.className = "hs"; [["span",k],["b",v],["small",sub]].forEach(([t,x]) => { const e = document.createElement(t); e.textContent = x; d.appendChild(e); }); box.appendChild(d); };
   const one = state.days === 1, cf = Math.round(100*clean/supply), when = one ? `on ${DOWL[dobj(DAYS[state.end].d).getUTCDay()]}, ${fmtDs(DAYS[state.end].d)}` : `over these ${state.days} days`;
-  $("heroK").textContent = one ? `${fmtD(DAYS[state.end].d, true)} · New York State` : `${fmtD(DAYS[startIdx()].d)} to ${fmtD(DAYS[state.end].d)} · New York State`;
-  const H = $("heroH"); H.textContent = "New York ran "; const bb = document.createElement("b"); bb.textContent = `${cf}% carbon-free`; H.append(bb, ` ${when}.`);
+  $("heroK").textContent = one ? fmtD(DAYS[state.end].d, true) : `${fmtD(DAYS[startIdx()].d)} to ${fmtD(DAYS[state.end].d)}`;
+  const H = $("heroH"); H.textContent = "New\u00a0York\u00a0State ran "; const bb = document.createElement("b"); bb.textContent = `${cf}% carbon-free`; H.append(bb, ` ${when}.`);
   const ranked = [...SRC].sort((x,y) => sum(y.k) - sum(x.k)), cleanTop = ranked.filter(x => x.clean).slice(0,2).map(x => x.name.toLowerCase().replace("québec","Québec"));
   let ptxt = `${cleanTop.length ? cleanTop[0][0].toUpperCase() + cleanTop[0].slice(1) + (cleanTop[1] ? ` and ${cleanTop[1]}` : "") + " led the clean side." : ""} Gas supplied ${Math.round(100*gas/supply)}%.`;
   if(chpe) ptxt += full === rows.length ? " The Québec cable ran flat out the whole time." : ` The Québec cable covered ${Math.round(100*chpe/sum("nyc"))}% of what New York City used.`;
@@ -1106,7 +1106,7 @@ function renderFc(){
   $("fcKicker").textContent = `Forecast for ${fmtD(F.target, true)}`;
   if(ageH > 30){ const w = document.createElement("span"); w.className = "stale"; w.textContent = ` · this forecast is ${Math.round(ageH)} hours old, the daily run may have failed`; $("fcKicker").appendChild(w); }
   const head = $("fcHead"); head.textContent = "";
-  head.append(document.createTextNode(`${nm} demand should peak at `));
+  head.append(document.createTextNode(`${nm.replaceAll(" ", "\u00a0")} demand should peak at `));
   const b1 = document.createElement("b"); b1.textContent = `${gwv(ours[pk])} GW`; head.append(b1, ` around ${hr(pk).replace(" ", "\u00a0")}`);
   $("fcSubline").textContent = `With ${n0(ours.reduce((x,y) => x+y, 0)/1000)} GWh used across the day.`;
   ON = $("fcChart"); lineChart("fcChart", "fcScrub", [{n:"Ours", v:ours, c:cssv("--chpe"), w:3}, {n:"Operator", v:op, c:cssv("--ink3"), dash:"6 5", w:2}], {peak:0, bleed:1}); $("fcChart").closest(".sky").style.setProperty("--glowx", `${100*pk/23}%`);
@@ -1301,7 +1301,7 @@ function renderNow(){
   const top = [...LIVE_SRC].sort((a,b) => p[b.k] - p[a.k])[0];
   const dd = dobj(D.date); $("nowKicker").textContent = `${DOW[dd.getUTCDay()]}, ${MON[dd.getUTCMonth()]} ${dd.getUTCDate()} · ${clock(D.asof)}`;
   const h = Math.floor(D.asof/60), op = D.operator.state[h];
-  const head = $("nowHead"); head.textContent = "Right now New York is ";
+  const head = $("nowHead"); head.textContent = "Right now New\u00a0York\u00a0State is ";
   const b1 = document.createElement("b"); b1.textContent = `${Math.round(100*clean/sup)}% carbon-free`; head.append(b1, ".");
   const S2 = S.filter(q => liveSupply(q) > 0), share = q => 100*["nuclear","hydro","wind","chpe"].reduce((a,k) => a + q[k], 0)/liveSupply(q);
   const cfNow = 100*clean/sup, cfAvg = S2.reduce((a,q) => a + share(q), 0)/(S2.length || 1);
@@ -1321,7 +1321,7 @@ function renderNow(){
   box.append(
     kpi({label:"Demand", value:gwv(p.load), unit:"GW",
       pill: opDev != null ? `${arrow(opDev)} ${Math.abs(opDev).toFixed(1)}%` : null, ctx: opDev != null ? "vs grid operator's forecast" : "statewide",
-      info:"How much power all of New York is using right now, in gigawatts. The dashed line in the small chart is what the grid operator expected for the whole day.",
+      info:"How much power all of New York State is using right now, in gigawatts. The dashed line in the small chart is what the grid operator expected for the whole day.",
       spark: spark(S.map(q => [q.m, q.load]), cssv("--ink2"), opPts)}),
     kpi({label:"Carbon-free", value:`${Math.round(cfNow)}`, unit:"%",
       pill: `${arrow(Math.round(cfNow - cfAvg))} ${Math.abs(Math.round(cfNow - cfAvg))} pts`, tone: cfNow - cfAvg >= 1 ? "good" : cfNow - cfAvg <= -1 ? "bad" : "", ctx:"vs today's average",
@@ -1467,7 +1467,7 @@ function renderNowLines(){
   const net = lines.reduce((t, [, v]) => t + (v || 0), 0), mx = Math.max(500, ...lines.map(([, v]) => Math.abs(v || 0)));
   const wh = mk("div", "when", "Power at the border"); wh.appendChild(infoBtn("Power crossing into or out of New York on each major line, in megawatts, over the last 5 minutes. Bars to the right mean power coming in.")); box.appendChild(wh);
   const top = mk("div", "bnet"); const big = mk("b", null, `${n0(Math.abs(net))} MW`); big.style.color = net >= 0 ? cssv("--clean") : cssv("--gas");
-  top.append(big, mk("span", null, net >= 0 ? "flowing into New York, net" : "flowing out of New York, net")); box.appendChild(top);
+  top.append(big, mk("span", null, net >= 0 ? "flowing into New York State, net" : "flowing out of New York State, net")); box.appendChild(top);
   const axis = mk("div", "bl-axis"); axis.append(mk("span", null, "\u2190 out of New York"), mk("span", null, "into New York \u2192")); box.appendChild(axis);
   lines.forEach(([k, v]) => { v = v || 0; const r = mk("div", "bl"), tr = mk("span", "bl-tr"), f = mk("span", "bl-f");
     const w = 50*Math.min(1, Math.abs(v)/mx); f.style.width = `${w}%`; f.style[v >= 0 ? "left" : "right"] = "50%"; f.style.background = v >= 0 ? cssv("--clean") : cssv("--gas");
@@ -1715,7 +1715,7 @@ function drawYoy(){
   if(same.length){ const a = avgOf(latest, same), b = avgOf(prev, same), mlab = `${MON[Math.min(...same.map(Number))]} to ${MON[Math.max(...same.map(Number))]}`;
     add(`${latest} so far`, `${Math.round(a)}%`, mlab, cssv("--clean")); add(`Same months of ${prev}`, `${Math.round(b)}%`, mlab);
     add("Change", `${a >= b ? "+" : "-"}${Math.abs(a-b).toFixed(1)} points`, a >= b ? "cleaner than a year earlier" : "less clean than a year earlier");
-    $("yoyTitle").textContent = Math.abs(a-b) < 0.5 ? `New York is about as clean as last year` : `New York is ${a > b ? "cleaner" : "less clean"} this year than last`; }
+    $("yoyTitle").textContent = Math.abs(a-b) < 0.5 ? `New York State is about as clean as last year` : `New York State is ${a > b ? "cleaner" : "less clean"} this year than last`; }
   { const best = Object.entries(years[latest]).sort((p,q) => q[1].pct - p[1].pct)[0]; if(best){ const bi = +best[0], bx = x(bi), by = y(best[1].pct);
       el("circle", {cx:bx, cy:by, r:7, fill:"none", stroke:cssv("--clean"), "stroke-width":1.5}, svg);
       const nt = el("text", {x:Math.min(W-R-4, Math.max(L+4, bx)), y:Math.max(T+10, by-13), "text-anchor": bx > W-R-80 ? "end" : bx < L+80 ? "start" : "middle", "font-size":13, "font-weight":600, fill:cssv("--clean")}, svg);
@@ -1735,8 +1735,8 @@ function feedItems(){
   let pk = 0, cl = 0, di = 0, lo = 0; D.forEach((d,i) => { if(d.peak_mw > D[pk].peak_mw) pk = i; if(cleanOf(i) > cleanOf(cl)) cl = i; if(cleanOf(i) < cleanOf(di)) di = i; if(d.load_gwh < D[lo].load_gwh) lo = i; });
   out.push({i:pk, days:1, tag:"Demand record", c:"--gas", hd:`Demand peaked at ${(D[pk].peak_mw/1000).toFixed(1)} GW`, bd:`The highest hour in these two years, at ${hr(D[pk].peak_h)}. New York's all-time record is 33.9 GW, set in July 2013.`});
   out.push({i:cl, days:1, tag:"Cleanest day", c:"--wind", hd:`${Math.round(100*cleanOf(cl))}% of power was carbon-free`, bd:"The cleanest full day in these two years: nuclear, hydro, wind, solar and the Québec cable did most of the work."});
-  out.push({i:di, days:1, tag:"Dirtiest day", c:"--imports", hd:`Only ${Math.round(100*cleanOf(di))}% carbon-free`, bd:"The day gas and other fossil sources carried the most of New York's power in these two years."});
-  out.push({i:lo, days:1, tag:"Quietest day", c:"--hydro", hd:`Demand fell to ${n0(D[lo].load_gwh)} GWh for the day`, bd:"The least power New York drew from the grid on any day in these two years."});
+  out.push({i:di, days:1, tag:"Dirtiest day", c:"--imports", hd:`Only ${Math.round(100*cleanOf(di))}% carbon-free`, bd:"The day gas and other fossil sources carried the most of the state's power in these two years."});
+  out.push({i:lo, days:1, tag:"Quietest day", c:"--hydro", hd:`Demand fell to ${n0(D[lo].load_gwh)} GWh for the day`, bd:"The least power New York State drew from the grid on any day in these two years."});
   const first = D.findIndex(d => d.chpe_gwh > 0); if(first >= 0) out.push({i:first, days:1, tag:"Québec cable", c:"--chpe", hd:"First power arrived on the Québec cable", bd:"The Champlain Hudson Power Express line began delivering hydropower from Québec straight into New York City."});
   const full = D.findIndex(d => d.chpe_full_hours === 24); if(full >= 0) out.push({i:full, days:1, tag:"Québec cable", c:"--chpe", hd:"The Québec cable ran full all day for the first time", bd:"1,250 MW for all 24 hours."});
   const last = D.length-1; if(D[last].chpe_full_hours === 24 && last !== full) out.push({i:last, days:1, tag:"Québec cable", c:"--chpe", hd:"The Québec cable ran full all day", bd:`1,250 MW for 24 of 24 hours, about ${Math.round(100*D[last].chpe_gwh/(D[last].nyc_gwh||1))}% of what New York City used.`});
