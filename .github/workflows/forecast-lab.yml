@@ -1,46 +1,44 @@
-# Experiments only: runs forecast/lab2.py and uploads its results as a download.
-# It never commits to the repo and never touches the live forecast or its ledger.
+# Experiments only. Never commits to the repo and never touches the live forecast or its ledger.
 name: Forecast lab (experiments)
 on:
   workflow_dispatch:
     inputs:
       script:
-        description: Lab script to run
-        default: lab4.py
-concurrency:
-  group: forecast-lab
-  cancel-in-progress: false
+        description: Not used on this branch
+        default: lab6.py
+permissions:
+  contents: read
+  actions: read
 jobs:
-  lab:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
-    permissions:
-      contents: read
-      actions: read
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        year: [2024, 2025, 2026]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+        with: {python-version: "3.12"}
       - run: pip install pandas numpy scikit-learn holidays pyarrow
-      - name: Reuse the live model's downloaded weather and demand history (read only)
-        uses: actions/cache/restore@v4
-        with:
-          path: forecast/wx_cache
-          key: wx-lab-none
-          restore-keys: wx-
-      - uses: actions/download-artifact@v4
-        with:
-          name: lab-results
-          run-id: 52022745072
-          github-token: ${{ github.token }}
-          path: forecast/prev
-      - name: Run lab
-        working-directory: forecast
-        run: python -u ${{ inputs.script }} 2>&1 | grep -v -i "warning\|frame.insert\|return w.drop"
+      - uses: actions/cache/restore@v4
+        with: {path: forecast/wx_cache, key: wx-lab-none, restore-keys: wx-}
+      - working-directory: forecast
+        run: python -W ignore -u lab6.py ${{ matrix.year }}
       - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: lab-results
-          path: forecast/lab*_results.json
-          if-no-files-found: warn
+        with: {name: "v4-${{ matrix.year }}", path: "forecast/lab6_*_results.json", if-no-files-found: error}
+  score:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pandas numpy
+      - uses: actions/download-artifact@v4
+        with: {path: forecast/prev}
+      - uses: actions/download-artifact@v4
+        with: {name: lab-results, run-id: 52022745072, github-token: "${{ github.token }}", path: forecast/prev/lab5}
+      - working-directory: forecast
+        run: python -W ignore -u lab6_score.py prev
