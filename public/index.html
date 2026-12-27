@@ -34,7 +34,7 @@
     --gw:24%; --hw:64%; background-color:#17305c;
     --s1:#17457a; --s2:#22609b; --s3:#6fa5cd; --glow:rgba(255,240,200,.40); --halo:rgba(150,210,255,.32);
     --ink:#fff; --ink2:rgba(255,255,255,.88); --ink3:rgba(255,255,255,.80); --hair:rgba(255,255,255,.20); --axis:rgba(255,255,255,.44);
-    --surface:#0c1836; --raise:rgba(255,255,255,.14); --clean:#7ff0dc; --chpe:#9be4ff; --warn-ink:#ffc88f; --focus:#fff; --pz-nyc:#9be4ff;
+    --surface:#0c1836; --raise:rgba(255,255,255,.14); --clean:#7ff0dc; --chpe:#9be4ff; --warn-ink:#ffc88f; --focus:#fff; --pz-nyc:#9be4ff; --won:#2fd08f;
     position:relative; isolation:isolate; overflow:hidden; color:var(--ink); padding-top:112px;
     background-image:radial-gradient(var(--gw) 40% at var(--glowx,70%) 88%,var(--glow),transparent 72%),radial-gradient(var(--hw) 72% at var(--glowx,70%) 88%,var(--halo),transparent 72%),linear-gradient(var(--s1),var(--s2) 56%,var(--s3));
   }
@@ -209,7 +209,8 @@
   .sday{flex:1 1 0;min-width:0;padding:0;border:0;background:none;cursor:pointer;position:relative}
   .sday:hover,.sday[aria-pressed="true"]{background:linear-gradient(transparent,rgba(255,255,255,.20) 50%,transparent)}
   .sday::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(255,255,255,.56)}
-  .sday i{position:absolute;left:16%;right:16%;border-radius:4px} .sday.won i{bottom:50%;background:var(--clean)} .sday.lost i{top:50%;background:var(--gas)} .sday.tied i{top:calc(50% - 4px);height:8px;background:#fff}
+  .sday i{position:absolute;left:16%;right:16%;border-radius:4px} .sday.won i{bottom:50%;background:var(--won)} .sday.lost i{top:50%;background:var(--gas)} .sday.tied i{left:50%;right:auto;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#17244c;border:2px solid #fff}
+  .sky .strip-key i.ring{width:12px;height:12px;border-radius:50%;background:#17244c;border:2px solid #fff;box-shadow:none}
   .strip-ends{display:flex;justify-content:space-between;font-size:var(--t4);line-height:16px;color:var(--ink2);padding:8px 16px 24px}
 
   /* details, tips, loading */
@@ -471,7 +472,7 @@
         <div class="seg" id="cmpArea"><button data-a="load" aria-pressed="true">New York State</button><button data-a="nyc">New York City</button></div></div></div>
     </div>
     <div id="stripCard" hidden>
-      <div class="wrap hero-note"><div class="chart-head" style="margin:0"><span class="hero-chart-title">Every day, won or lost</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="One bar per finished day. Up means our forecast was closer, down means the grid operator's was. A taller bar is a bigger gap. A dot is a tie: both misses round to the same number. Tap a day to see it below.">i</button></div><div class="strip-key" id="stripKey"></div></div>
+      <div class="wrap hero-note"><div class="chart-head" style="margin:0"><span class="hero-chart-title">Every day, won or lost</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="One bar per finished day. Up means our forecast was closer, down means the grid operator's was. A taller bar is a bigger gap. A ring is a tie: both misses round to the same number. Tap a day to see it below.">i</button></div><div class="strip-key" id="stripKey"></div></div>
       <div class="strip-days" id="cmpStrip" role="group" aria-label="Result for each day"></div>
       <div class="strip-ends"><span id="stripFrom"></span><span id="stripTo"></span></div>
     </div>
@@ -997,8 +998,8 @@ function renderStrip(D, F, a){
     b.onclick = () => { CMP.i = i; renderCmp(); $("cmpStrip").querySelector('[aria-pressed="true"]').focus({preventScroll:true}); }; box.appendChild(b); });
   $("stripFrom").textContent = fmtDs(days[0].date); $("stripTo").textContent = fmtDs(days[days.length-1].date);
   const key = $("stripKey"); key.innerHTML = "";
-  [["--clean", "Ours closer", 1], ["--gas", "Grid operator closer", -1], ["--ink3", "Tie", 0]].forEach(([c, n, r]) => { const k = days.filter(d => dayDuel(d, a) === r).length; if(!k && !r) return;
-    const sp = document.createElement("span"), i = document.createElement("i"); i.style.background = `var(${c})`; sp.append(i, `${n}: ${k}`); key.appendChild(sp); });
+  [["--won", "Ours closer", 1], ["--gas", "Grid operator closer", -1], ["", "Tie", 0]].forEach(([c, n, r]) => { const k = days.filter(d => dayDuel(d, a) === r).length; if(!k && !r) return;
+    const sp = document.createElement("span"), i = document.createElement("i"); if(c) i.style.background = `var(${c})`; else i.className = "ring"; sp.append(i, `${n}: ${k}`); key.appendChild(sp); });
 }
 async function openCmp(){
   if(!CMP.data){
