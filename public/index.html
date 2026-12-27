@@ -30,11 +30,12 @@
   }
   /* the sky over New York: follows the real time of day (data-sky), and re-colours everything drawn on it */
   .sky{
+    --gw:24%; --hw:64%; background-color:#17305c;
     --s1:#17457a; --s2:#22609b; --s3:#6fa5cd; --glow:rgba(255,240,200,.40); --halo:rgba(150,210,255,.32);
     --ink:#fff; --ink2:rgba(255,255,255,.88); --ink3:rgba(255,255,255,.80); --hair:rgba(255,255,255,.20); --axis:rgba(255,255,255,.44);
     --surface:#0c1836; --raise:rgba(255,255,255,.14); --clean:#7ff0dc; --chpe:#9be4ff; --warn-ink:#ffc88f; --focus:#fff; --pz-nyc:#9be4ff;
     position:relative; isolation:isolate; overflow:hidden; color:var(--ink); padding-top:112px;
-    background:radial-gradient(max(24%,240px) 40% at var(--glowx,70%) 88%,var(--glow),transparent 72%),radial-gradient(max(64%,480px) 72% at var(--glowx,70%) 88%,var(--halo),transparent 72%),linear-gradient(var(--s1),var(--s2) 56%,var(--s3));
+    background-image:radial-gradient(var(--gw) 40% at var(--glowx,70%) 88%,var(--glow),transparent 72%),radial-gradient(var(--hw) 72% at var(--glowx,70%) 88%,var(--halo),transparent 72%),linear-gradient(var(--s1),var(--s2) 56%,var(--s3));
   }
   [data-sky="night"] .sky{--s1:#050a1c;--s2:#0d1938;--s3:#26345f;--glow:rgba(255,150,92,.32);--halo:rgba(120,96,220,.32)}
   [data-sky="dawn"] .sky{--s1:#142048;--s2:#3c3f78;--s3:#c47a6c;--glow:rgba(255,196,140,.48);--halo:rgba(240,130,140,.32)}
@@ -227,7 +228,7 @@
     .kpis,.tiles{grid-template-columns:repeat(2,minmax(0,1fr))} #cmpDay{grid-template-columns:minmax(0,1fr)} .feed{grid-template-columns:minmax(0,1fr)}
     .topbar{height:120px;margin-bottom:-120px;padding:8px 0} .topbar-in{height:auto;flex-wrap:wrap;gap:0 8px;padding:8px} .logo{padding-left:8px}
     .topbar .tabs{order:3;width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px} .topbar .seg button{padding:4px;white-space:normal;border-radius:8px;height:40px;min-width:0}
-    .sky{padding-top:136px} .hero-in{gap:24px} .hero-top{gap:24px} .card,.glass.panel{padding:16px}
+    .sky{padding-top:136px;--gw:240px;--hw:480px} .hero-in{gap:24px} .hero-top{gap:24px} .card,.glass.panel{padding:16px}
     .kpi-v small{font-size:var(--t4)} .obar{height:72px} .strip-days{height:144px}
     #tabNow .sky{display:flex;flex-direction:column} #nowKpiWrap{order:3;padding-bottom:24px;padding-top:24px;background:#0a1430;width:100%} #tabNow .hero-in{padding-bottom:16px}
     .range-label{width:100%}
@@ -952,9 +953,8 @@ async function openTab(t){
     if(!FC.data){
       try { FC.data = await fetch("forecast.json", {cache:"no-store"}).then(r => { if(!r.ok) throw 0; return r.json(); }); }
       catch(e){ $("fcKicker").textContent = "Forecast not ready yet"; $("fcHead").textContent = "The first daily run has not finished."; return; }
-      const scored = FC.data.history.filter(h => h.actual);
-      FC.past = scored.length ? FC.data.history.indexOf(scored[scored.length-1]) : null;
     }
+    if(FC.past == null){ const scored = FC.data.history.filter(h => h.actual); FC.past = scored.length ? FC.data.history.indexOf(scored[scored.length-1]) : null; }
     renderFc();
   } else render();
 }
