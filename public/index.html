@@ -14,8 +14,9 @@
     color-scheme:light;
     --page:#e8edf5; --surface:#fff; --raise:#eef2f8; --hair:#dbe2ed; --axis:#94a2ba;
     --ink:#101b33; --ink2:#44516b; --ink3:#5f6c86;
-    --nuclear:#663399; --hydro:#3366bb; --chpe:#0086b8; --wind:#22bbaa; --solar:#e8c800;
-    --other:#a3a9b3; --imports:#cc6666; --gas:#ee9944;
+    /* power sources: cool colours are carbon-free, warm colours are not. Checked for colour blindness in stacking order */
+    --nuclear:#6552c3; --hydro:#3f98ea; --cable:#83d1f0; --wind:#22b58f; --solar:#ecca50;
+    --other:#727c8d; --imports:#b9445a; --gas:#f5985a; --chpe:#0086b8;
     --clean:#0b6f66; --focus:#0b6f66; --warn-ink:#a34a05;
     --pz-nyc:#0072b2; --pz-li:#b85f00; --pz-cap:#00805d; --pz-west:#a9568f;
     --t1:clamp(36px,5vw,56px); --t2:24px; --t3:16px; --t4:13px;
@@ -37,10 +38,10 @@
     position:relative; isolation:isolate; overflow:hidden; color:var(--ink); padding-top:112px;
     background-image:radial-gradient(var(--gw) 40% at var(--glowx,70%) 88%,var(--glow),transparent 72%),radial-gradient(var(--hw) 72% at var(--glowx,70%) 88%,var(--halo),transparent 72%),linear-gradient(var(--s1),var(--s2) 56%,var(--s3));
   }
-  [data-sky="night"] .sky{--s1:#050a1c;--s2:#0d1938;--s3:#26345f;--glow:rgba(255,150,92,.32);--halo:rgba(120,96,220,.32)}
+  [data-sky="night"] .sky{--s1:#050a1c;--s2:#0d1938;--s3:#26345f;--glow:rgba(255,176,120,.20);--halo:rgba(96,112,224,.28)}
   [data-sky="dawn"] .sky{--s1:#142048;--s2:#3c3f78;--s3:#c47a6c;--glow:rgba(255,196,140,.48);--halo:rgba(240,130,140,.32)}
   [data-sky="dusk"] .sky{--s1:#11183f;--s2:#3f3670;--s3:#c9705a;--glow:rgba(255,178,100,.56);--halo:rgba(230,96,110,.40)}
-  .glass{background:rgba(9,18,46,.40);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 32px rgba(4,10,30,.24);border-radius:16px}
+  .glass{background:rgba(12,22,56,.40);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 32px rgba(4,10,30,.24);border-radius:16px}
   @media(prefers-reduced-transparency:reduce){.glass{background:#0f1c40;-webkit-backdrop-filter:none;backdrop-filter:none}}
 
   *{box-sizing:border-box}
@@ -110,7 +111,12 @@
   .hero-note{display:flex;flex-direction:column;gap:8px;padding-top:16px}
   .bleed{width:100%;position:relative}
   .bleed .tick{fill:#fff;paint-order:stroke;stroke:rgba(6,14,38,.72);stroke-width:3px;stroke-linejoin:round}
-  .floor{height:40px;background:#0a1430}
+  /* the live chart stands on a waterline: its reflection fades out below and the glass panels sit on top of it */
+  #nowStage{position:relative;z-index:0} #nowKpiWrap{position:relative;z-index:1;padding:8px 0 40px}
+  .water{position:absolute;left:0;right:0;top:calc(100% - 32px);height:1200px;z-index:-1;background:#0a1430;pointer-events:none}
+  .water svg{position:absolute;inset:0 0 auto;height:auto;filter:blur(12px) saturate(120%);opacity:.56;-webkit-mask-image:linear-gradient(#000,transparent 92%);mask-image:linear-gradient(#000,transparent 92%)}
+  .band{font-size:13px;font-weight:600;pointer-events:none}
+  .glowline{filter:drop-shadow(0 0 8px color-mix(in srgb,currentColor 64%,transparent))}
   .chart-title,.when,.sb-k{font:600 var(--t2)/32px var(--disp);letter-spacing:-.01em}
   .hero-chart-title{font:600 var(--t3)/24px var(--disp)}
 
@@ -118,7 +124,7 @@
   .kpis,.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
   #cmpDay{grid-template-columns:repeat(3,minmax(0,1fr))}
   .kpi,.tile{position:relative;min-width:0;padding:16px;border-radius:16px;background:var(--raise)}
-  .sky .kpi{background:rgba(9,18,46,.40);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 32px rgba(4,10,30,.24)}
+  .sky .kpi{background:rgba(24,36,80,.40);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 32px rgba(4,10,30,.24)}
   .kpi-k,.tile .k{display:flex;align-items:center;gap:8px;font-size:var(--t4);line-height:16px;font-weight:600;color:var(--ink2)}
   .kpi-v,.tile .v{font:600 var(--t2)/32px var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap}
   .kpi-v small{font:500 var(--t3)/24px var(--text);color:var(--ink2);margin-left:4px}
@@ -197,7 +203,8 @@
   .bl-axis{display:flex;justify-content:space-between}
 
   /* full-width bars */
-  .obar{display:flex;height:96px;gap:2px} .obar span{min-width:2px}
+  .obar{display:flex;height:128px;gap:2px}
+  .obar span{display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 16px;font-size:var(--t4);line-height:16px;font-weight:500;overflow:hidden} .obar span:not(:empty){padding:0 8px 16px 16px} .obar b{font:600 var(--t2)/32px var(--disp)} .obar span{min-width:2px;background-image:linear-gradient(rgba(255,255,255,.20),rgba(255,255,255,0) 48%,rgba(6,14,38,.20))}
   .strip-days{display:flex;height:192px;padding:0}
   .sday{flex:1 1 0;min-width:0;padding:0;border:0;background:none;cursor:pointer;position:relative}
   .sday:hover,.sday[aria-pressed="true"]{background:linear-gradient(transparent,rgba(255,255,255,.20) 50%,transparent)}
@@ -229,9 +236,12 @@
     .topbar{height:120px;margin-bottom:-120px;padding:8px 0} .topbar-in{height:auto;flex-wrap:wrap;gap:0 8px;padding:8px} .logo{padding-left:8px}
     .topbar .tabs{order:3;width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px} .topbar .seg button{padding:4px;white-space:normal;border-radius:8px;height:40px;min-width:0}
     .sky{padding-top:136px;--gw:240px;--hw:480px} .hero-in{gap:24px} .hero-top{gap:24px} .card,.glass.panel{padding:16px}
-    .kpi-v small{font-size:var(--t4)} .obar{height:72px} .strip-days{height:144px}
-    #tabNow .sky{display:flex;flex-direction:column} #nowKpiWrap{order:3;padding-bottom:24px;padding-top:24px;background:#0a1430;width:100%} #tabNow .hero-in{padding-bottom:16px}
+    .kpi-v small{font-size:var(--t4)} .obar{height:112px} .obar span:not(:empty){padding:0 4px 8px 8px} .strip-days{height:144px}
+    #tabNow .sky{display:flex;flex-direction:column;align-items:stretch} #tabNow .hero-in,#tabNow .hero-top{display:contents}
+    #tabNow .hero-text{order:1;padding:0 var(--gut)} #nowStage{order:2;padding-top:8px} #todayScore{order:3;margin:8px var(--gut) 16px;z-index:1} #nowKpiWrap{order:4;padding:0 0 24px}
     .range-label{width:100%}
+    #tabFc .sky{display:flex;flex-direction:column;align-items:stretch;padding-bottom:24px} #tabFc .hero-in,#tabFc .hero-top{display:contents}
+    #tabFc .hero-text{order:1;padding:0 var(--gut)} #tabFc .hero-note{order:2;padding-top:32px} #tabFc .bleed{order:3} #tabFc aside.glass{order:4;margin:24px var(--gut) 0}
   }
 </style>
 </head>
@@ -262,13 +272,14 @@
   </section>
       </div>
     </div>
-    <div id="nowKpiWrap"><div class="wrap"><div class="kpis" id="nowKpis"><div class="kpi" aria-hidden="true"><span class="skel" style="width:55%;height:13px;margin-top:2px"></span><span class="skel" style="width:70%;height:27px;margin:9px 0"></span><span class="skel" style="width:85%;height:16px"></span><span class="skel" style="height:30px;margin:8px 0 4px"></span></div><div class="kpi" aria-hidden="true"><span class="skel" style="width:55%;height:13px;margin-top:2px"></span><span class="skel" style="width:70%;height:27px;margin:9px 0"></span><span class="skel" style="width:85%;height:16px"></span><span class="skel" style="height:30px;margin:8px 0 4px"></span></div><div class="kpi" aria-hidden="true"><span class="skel" style="width:55%;height:13px;margin-top:2px"></span><span class="skel" style="width:70%;height:27px;margin:9px 0"></span><span class="skel" style="width:85%;height:16px"></span><span class="skel" style="height:30px;margin:8px 0 4px"></span></div><div class="kpi" aria-hidden="true"><span class="skel" style="width:55%;height:13px;margin-top:2px"></span><span class="skel" style="width:70%;height:27px;margin:9px 0"></span><span class="skel" style="width:85%;height:16px"></span><span class="skel" style="height:30px;margin:8px 0 4px"></span></div></div></div></div>
     <div class="bleed-wrap" id="nowStage">
-      <div class="wrap hero-note"><div class="chart-head" style="margin:0"><span class="hero-chart-title" id="nowTitle">Today so far</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Each color is one source of power, stacked to show the total New York is using. The dashed line is what the grid operator expected. Tap or drag across the chart to see any moment.">i</button><span class="chart-sub">since midnight</span></div>
+      <div class="wrap hero-note"><div class="chart-head" style="margin:0"><span class="hero-chart-title" id="nowTitle">Today so far</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="Each color is one source of power, stacked to show the total New York is using. Cool colors are carbon-free, warm colors are not. The dashed line is what the grid operator expected. The curves are lightly smoothed. Tap or drag across the chart to see the exact reading at any moment.">i</button><span class="chart-sub">since midnight</span></div>
       <div class="legend" id="nowLegend"></div><div class="scrub" id="nowScrub" style="margin:0"></div></div>
       <span class="skel" id="nowSkel" aria-hidden="true" style="height:320px;border-radius:0"></span>
       <div class="bleed"><svg id="nowChart" class="fcsvg" role="img" aria-label="Today's power mix so far"></svg></div>
+      <div class="water" aria-hidden="true"><svg id="nowWater"></svg></div>
     </div>
+    <div id="nowKpiWrap"><div class="wrap"><div class="kpis" id="nowKpis"><div class="kpi" aria-hidden="true"><span class="skel" style="width:55%;height:13px;margin-top:2px"></span><span class="skel" style="width:70%;height:27px;margin:9px 0"></span><span class="skel" style="width:85%;height:16px"></span><span class="skel" style="height:30px;margin:8px 0 4px"></span></div><div class="kpi" aria-hidden="true"><span class="skel" style="width:55%;height:13px;margin-top:2px"></span><span class="skel" style="width:70%;height:27px;margin:9px 0"></span><span class="skel" style="width:85%;height:16px"></span><span class="skel" style="height:30px;margin:8px 0 4px"></span></div><div class="kpi" aria-hidden="true"><span class="skel" style="width:55%;height:13px;margin-top:2px"></span><span class="skel" style="width:70%;height:27px;margin:9px 0"></span><span class="skel" style="width:85%;height:16px"></span><span class="skel" style="height:30px;margin:8px 0 4px"></span></div><div class="kpi" aria-hidden="true"><span class="skel" style="width:55%;height:13px;margin-top:2px"></span><span class="skel" style="width:70%;height:27px;margin:9px 0"></span><span class="skel" style="width:85%;height:16px"></span><span class="skel" style="height:30px;margin:8px 0 4px"></span></div></div></div></div>
   </section>
   <div class="wrap below">
   <details class="more" id="moreNow">
@@ -504,7 +515,7 @@
 const SRC = [
   {k:"nuclear", name:"Nuclear",       v:"--nuclear", clean:true},
   {k:"hydro",   name:"Hydro",         v:"--hydro",   clean:true},
-  {k:"chpe",    name:"Québec cable",  v:"--chpe",    clean:true},
+  {k:"chpe",    name:"Québec cable",  v:"--cable",    clean:true},
   {k:"wind",    name:"Wind",          v:"--wind",    clean:true},
   {k:"solar",   name:"Rooftop solar", v:"--solar",   clean:true},
   {k:"other",   name:"Other",         v:"--other"},
@@ -593,7 +604,15 @@ function smoothPath(xs, ys){
   for(let i=0;i<n-1;i++){ const h = (xs[i+1]-xs[i])/3; out += `C${xs[i]+h},${ys[i]+m[i]*h} ${xs[i+1]-h},${ys[i+1]-m[i+1]*h} ${xs[i+1]},${ys[i+1]}`; }
   return out;
 }
-const LABEL_INK = {nuclear:"#ffffff", hydro:"#ffffff", chpe:"#ffffff", wind:"#063b36", solar:"#3d3400", other:"#111827", imports:"#ffffff", gas:"#4a2300"};
+// five-minute readings as a calm curve: a centred average (about half an hour wide, an hour on a phone). The window narrows at both
+// ends, so the first and last points are the real readings. Tapping the chart still reads the exact five-minute numbers.
+function calm(pts, half = 3, step = 3){
+  const n = pts.length, out = [];
+  for(let i = 0; i < n; i++){ if(i % step && i !== n-1) continue; if(n-1-i < step/2 && i !== n-1) continue;
+    const w = Math.min(half, i, n-1-i); let a = 0, c = 0; for(let j = i-w; j <= i+w; j++){ a += pts[j][1]; c++; } out.push([pts[i][0], a/c]); }
+  return out;
+}
+const LABEL_INK = {nuclear:"#ffffff", hydro:"#071a33", chpe:"#06293a", wind:"#032a20", solar:"#332900", other:"#ffffff", imports:"#ffffff", gas:"#3d1a00"};
 let MAIN = null;
 const DAILY_FROM = 15; // ranges this long or longer show one bar per day
 function buildPoints(rows){
@@ -791,7 +810,8 @@ function renderTiles(){
   stat("New York City used", gwh(sum("nyc")), `${Math.round(100*sum("nyc")/sum("load"))}% of the state's demand`);
   const ob = $("obar"), ol = $("olab"); ob.innerHTML = ""; ol.innerHTML = "";
   SRC.forEach(x => { const v = sum(x.k)/supply; if(v <= 0) return;
-    const seg = document.createElement("span"); seg.style.flex = `${v} 1 0`; seg.style.background = COL[x.k]; seg.title = `${x.name} ${Math.round(100*v)}%`; ob.appendChild(seg);
+    const seg = document.createElement("span"); seg.style.flex = `${v} 1 0`; seg.style.backgroundColor = COL[x.k]; seg.title = `${x.name} ${Math.round(100*v)}%`; ob.appendChild(seg);
+    const need = Math.max(...x.name.split(" ").map(w => w.length))*(innerWidth < 760 ? 7 : 8) + (innerWidth < 760 ? 16 : 24); if(v*innerWidth >= need){ const nm = document.createElement("b"); nm.textContent = `${Math.round(100*v)}%`; seg.append(nm, x.name); seg.style.color = LABEL_INK[x.k]; return; }
     const l = document.createElement("span"), i = document.createElement("i"), b2 = document.createElement("b"); i.style.background = COL[x.k]; b2.textContent = `${Math.round(100*v)}%`; l.append(i, `${x.name} `, b2); ol.appendChild(l); });
 }
 
@@ -1055,11 +1075,12 @@ function lineChart(svgId, scrubId, series, opts){
     if(!bleed){ const t = el("text", {x:L-6, y:y(v*1000)+4, "text-anchor":"end", class:"tick"}, svg); t.textContent = `${+v.toFixed(1)}${small?"":" GW"}`; }
   }
   if(bleed){ el("rect", {x:0, y:H-B, width:W, height:B, fill:"#0a1430"}, svg);
-    const o = series[0].v; el("path", {d:`M0,${H-B}` + o.map((v,i) => `L${x(i)},${y(v)}`).join("") + `L${W},${H-B}Z`, fill:"#0c1a40", opacity:.56}, svg);
+    const o = series[0].v, gr = el("linearGradient", {id:`fill-${svgId}`, x1:0, y1:0, x2:0, y2:1}, el("defs", {}, svg)); [[0,.48],[1,.04]].forEach(([a,q]) => el("stop", {offset:a, "stop-color":series[0].c, "stop-opacity":q}, gr));
+    el("path", {d:smoothPath(o.map((v,i) => x(i)), o.map(y)) + `L${W},${H-B}L0,${H-B}Z`, fill:`url(#fill-${svgId})`}, svg);
     for(let v = y0 + nt.step; v < y1 - 1e-6; v += nt.step){ const t = el("text", {x:inset, y:y(v*1000)-4, class:"tick"}, svg); t.textContent = `${+v.toFixed(1)} GW`; } }
   [0,6,12,18,23].forEach(h => { const t = el("text", {x: bleed && h === 0 ? 16 : bleed && h === 23 ? W - 16 : x(h), y:H-8, "text-anchor": h===0?"start":h===23?"end":"middle", class:"tick"}, svg); t.textContent = h===12?"Noon":h===23?"11 PM":hr(h); });
-  series.forEach(s => { if(!s.v) return; let d = ""; s.v.forEach((v,i) => d += `${i?"L":"M"}${x(i)},${y(v)}`);
-    el("path", {d, fill:"none", stroke:s.c, "stroke-width":s.w||2.5, "stroke-dasharray":s.dash||"", "stroke-linejoin":"round", "stroke-linecap":"round"}, svg); });
+  series.forEach(s => { if(!s.v) return; const q = s.v.map((v,i) => [x(i), v]).filter(p => p[1] != null), d = smoothPath(q.map(p => p[0]), q.map(p => y(p[1])));
+    el("path", {d, class: bleed && s.w >= 3 ? "glowline" : "", style:`color:${s.c}`, fill:"none", stroke:s.c, "stroke-width":s.w||2.5, "stroke-dasharray":s.dash||"", "stroke-linejoin":"round", "stroke-linecap":"round"}, svg); });
   if(opts && opts.peak != null){ const s = series[opts.peak]; const pk = s.v.indexOf(Math.max(...s.v));
     el("circle", {cx:x(pk), cy:y(s.v[pk]), r:5, fill:s.c, stroke:cssv("--surface"), "stroke-width":2}, svg);
     const t = el("text", {x:Math.min(W-R-70, Math.max(L+70, x(pk))), y:Math.max(T+10, y(s.v[pk])-12), "text-anchor":"middle", "font-weight":700, "font-size":13, fill:cssv("--ink")}, svg); t.textContent = `Peak ${gwv(s.v[pk])} GW, ${hr(pk)}`; }
@@ -1250,7 +1271,7 @@ function spark(pts, color, ref, xmax){
   const all = pts.concat(ref || []).map(p => p[1]).filter(v => v != null && isFinite(v)); if(all.length < 2) return svg;
   let lo = Math.min(...all), hi = Math.max(...all); if(hi - lo < 1e-9){ hi += 1; lo -= 1; }
   const X = m => 100*m/(xmax || 1440), Y = v => 27 - 24*(v - lo)/(hi - lo);
-  const d = a => a.filter(p => p[1] != null && isFinite(p[1])).map((p,i) => `${i?"L":"M"}${X(p[0]).toFixed(2)},${Y(p[1]).toFixed(2)}`).join("");
+  const d = a => { let q = a.filter(p => p[1] != null && isFinite(p[1])); if(q.length > 60) q = calm(q, 5, 6); return smoothPath(q.map(p => +X(p[0]).toFixed(2)), q.map(p => +Y(p[1]).toFixed(2))); };
   if(ref && ref.length) el("path", {d:d(ref), fill:"none", stroke:cssv("--ink3"), "stroke-width":1, "stroke-dasharray":"3 3", "vector-effect":"non-scaling-stroke", opacity:.7}, svg);
   const v = pts.filter(p => p[1] != null && isFinite(p[1]));
   el("path", {d:`${d(v)}L${X(v[v.length-1][0]).toFixed(2)},30L${X(v[0][0]).toFixed(2)},30Z`, fill:color, opacity:.12, stroke:"none"}, svg);
@@ -1318,8 +1339,9 @@ function renderNow(){
   const totAll = Object.values(tot).reduce((a,v) => a + v, 0) || 1, rk = [...LIVE_SRC].sort((a,b) => tot[b.k] - tot[a.k]);
   $("nowTitle").textContent = `${rk[0].name} carried ${Math.round(100*tot[rk[0].k]/totAll)}% of today, ${rk[1].name.toLowerCase().replace("québec","Québec")} ${Math.round(100*tot[rk[1].k]/totAll)}%`;
   const lg = $("nowLegend"); ON = lg; lg.innerHTML = "";
-  LIVE_SRC.forEach(s => { const sp = document.createElement("span"); const i = document.createElement("i"); i.style.background = COL[s.k]; sp.append(i, document.createTextNode(s.name)); lg.appendChild(sp); });
-  const fsp = document.createElement("span"); const fi = document.createElement("i"); fi.style.cssText = `background:none;border-top:2px dashed ${cssv("--ink3")};height:0;width:16px;border-radius:0`; fsp.append(fi, document.createTextNode("Grid operator's forecast")); lg.appendChild(fsp);
+  LIVE_SRC.forEach(s => { const sp = document.createElement("span"); sp.dataset.k = s.k; const i = document.createElement("i"); i.style.background = COL[s.k]; sp.append(i, document.createTextNode(s.name)); lg.appendChild(sp); });
+  { const sp = document.createElement("span"), i = document.createElement("i"); i.style.cssText = "background:none;border-top:2px solid #fff;height:0;width:16px;border-radius:0"; sp.append(i, "Carbon-free below this line"); lg.appendChild(sp); }
+  const fsp = document.createElement("span"); const fi = document.createElement("i"); fi.style.cssText = `background:none;border-top:2px dotted #fff;height:0;width:16px;border-radius:0`; fsp.append(fi, document.createTextNode("Grid operator's forecast")); lg.appendChild(fsp);
   drawNowChart(); drawNowPrice(); renderNowLines();
   todayForecast().then(t => { if(!t) return; ON = lg; if(!lg.querySelector(".ours-lg")){ const os = document.createElement("span"); os.className = "ours-lg"; const oi = document.createElement("i"); oi.style.cssText = `background:none;border-top:2px solid ${cssv("--clean")};height:0;width:16px;border-radius:0`; os.append(oi, document.createTextNode("Our forecast")); lg.appendChild(os); } drawNowChart(); renderTodayScore(); });
 }
@@ -1330,31 +1352,39 @@ function timeAxis(svg, W, H, L, R, T, B, small, inset){
 }
 function drawNowChart(){
   const D = LIVE.data, S = D.series, svg = $("nowChart"); ON = svg; svg.innerHTML = "";
-  const W = innerW(svg), small = W < 560, H = small ? 296 : 392, inset = Math.max(small ? 16 : 24, (W - 1200)/2);
+  const W = innerW(svg), small = W < 560, H = small ? 328 : 384, inset = Math.max(small ? 16 : 24, (W - 1200)/2);
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const L = 0, R = 0, T = 24, B = 32, ih = H-T-B;
-  el("rect", {x:0, y:H-B, width:W, height:B, fill:"#0a1430"}, svg);
   const opv = D.operator.state.filter(v => v != null);
   const mx = Math.max(...S.map(p => Math.max(liveSupply(p), p.load)), ...opv);
   const nt = niceTop(mx*1.03, small?6:8), y = v => T + ih*(1 - v/nt.top);
   for(let k = 0, v = 0; v <= nt.top + 1e-6; k++, v = k*nt.step){ el("line", {x1:L, x2:W-R, y1:y(v), y2:y(v), stroke: v ? cssv("--hair") : cssv("--axis")}, svg); }
   const x = m => W*m/1440; svg.closest(".sky").style.setProperty("--glowx", `${100*D.asof/1440}%`); setSky(D.asof, D.date);
-  const base = S.map(() => 0);
-  LIVE_SRC.forEach(s => {
-    const top = S.map((p,i) => base[i] + p[s.k]);
-    let d = `M${x(S[0].m)},${y(top[0])}`; S.forEach((p,i) => d += `L${x(p.m)},${y(top[i])}`);
-    for(let i = S.length-1; i >= 0; i--) d += `L${x(S[i].m)},${y(base[i])}`;
-    el("path", {d: d+"Z", fill: COL[s.k], stroke: cssv("--surface"), "stroke-width":1}, svg);
-    S.forEach((p,i) => base[i] = top[i]);
+  const defs = el("defs", {}, svg), bands = el("g", {id:"nowBands"}, svg), names = [], nx = x(D.asof);
+  const cur = LIVE_SRC.map(s => calm(S.map(p => [p.m, p[s.k] || 0]), small ? 6 : 4, small ? 6 : 4)), xs = cur[0].map((p,i) => i || p[0] > 15 ? x(p[0]) : 0), rev = [...xs].reverse();
+  const dayTot = LIVE_SRC.reduce((a,s) => a + S.reduce((c,p) => c + (p[s.k] || 0), 0), 0) || 1; let base = xs.map(() => 0);
+  LIVE_SRC.forEach((s,k) => {
+    const top = base.map((v,i) => v + cur[k][i][1]), share = S.reduce((c,p) => c + (p[s.k] || 0), 0)/dayTot;
+    const gr = el("linearGradient", {id:`g-${s.k}`, x1:0, y1:0, x2:0, y2:1}, defs); [[0,1],[1,.8]].forEach(([o,q]) => el("stop", {offset:o, "stop-color":COL[s.k], "stop-opacity":q}, gr));
+    if(share > 0) el("path", {d: smoothPath(xs, top.map(y)) + "L" + smoothPath(rev, [...base].reverse().map(y)).slice(1) + "Z", fill:`url(#g-${s.k})`, stroke:"#0b1433", "stroke-width":1.5, "stroke-linejoin":"round"}, bands);
+    // name the band inside it where it is thick enough all around the label
+    const mid = nx*.5, near = xs.map((v,i) => i).filter(i => Math.abs(xs[i] - mid) < 72), room = near.length ? Math.min(...near.map(i => y(base[i]))) - Math.max(...near.map(i => y(top[i]))) : 0;
+    if(nx > 240 && room >= 20) names.push({s, x:mid, y:(Math.min(...near.map(i => y(base[i]))) + Math.max(...near.map(i => y(top[i]))))/2, share});
+    if(s.k === "wind") LIVE.cleanTop = top;
+    base = top;
   });
-  let d = ""; D.operator.state.forEach((v,h) => { if(v != null) d += `${d?"L":"M"}${x(h*60+30)},${y(v)}`; });
-  if(d) el("path", {d, fill:"none", stroke:cssv("--ink3"), "stroke-width":1.4, "stroke-dasharray":"5 4", opacity:.9}, svg);
+  el("path", {d:smoothPath(xs, LIVE.cleanTop.map(y)), fill:"none", stroke:"#fff", "stroke-width":2.5, "stroke-linecap":"round"}, svg);
+  names.forEach(l => { const t = el("text", {x:l.x, y:l.y+5, "text-anchor":"middle", class:"band", fill:LABEL_INK[l.s.k]}, svg); t.textContent = `${l.s.name} ${Math.round(100*l.share)}%`; });
+  $("nowLegend").querySelectorAll("[data-k]").forEach(e => e.hidden = names.some(l => l.s.k === e.dataset.k));
+  const wt = $("nowWater"), wk = .72; wt.setAttribute("viewBox", `0 0 ${W} ${Math.round(ih*wk)}`); wt.innerHTML = ""; el("use", {href:"#nowBands", transform:`translate(0 ${(T+ih)*wk}) scale(1 ${-wk})`}, wt);
+  const hourly = (a, at) => { const q = a.map((v,h) => [x(h*60+30), v]).filter(p => p[1] != null); if(q.length > 1) el("path", {d:smoothPath(q.map(p => p[0]), q.map(p => y(p[1]))), fill:"none", "stroke-linecap":"round", ...at}, svg); };
+  hourly(D.operator.state, {stroke:"#fff", "stroke-width":2, "stroke-dasharray":"2 6"});
   const TF = LIVE.todayFc && LIVE.todayFc.date === D.date ? LIVE.todayFc : null;
-  if(TF){ let d2 = ""; TF.model.load.forEach((v,h) => { if(v != null) d2 += `${d2?"L":"M"}${x(h*60+30)},${y(v)}`; }); if(d2) el("path", {d:d2, fill:"none", stroke:cssv("--clean"), "stroke-width":1.6, opacity:.9, "stroke-linejoin":"round"}, svg); }
+  if(TF){ hourly(TF.model.load, {stroke:"#0b1433", "stroke-width":5, opacity:.4}); hourly(TF.model.load, {stroke:cssv("--clean"), "stroke-width":2.5}); }
   timeAxis(svg, W, H, L, R, T, B, small, inset);
   for(let v = nt.step; v <= nt.top + 1e-6; v += nt.step){ const t = el("text", {x:inset, y:y(v)-4, class:"tick"}, svg); t.textContent = `${+(v/1000).toFixed(1)} GW`; }
-  const nx = x(D.asof);
-  el("line", {x1:nx, x2:nx, y1:T, y2:T+ih, stroke:"#fff", "stroke-width":2}, svg);
+  const ny = y(base[base.length-1]); el("line", {x1:nx, x2:nx, y1:T, y2:T+ih, stroke:"#fff", "stroke-width":1, opacity:.64}, svg);
+  el("circle", {cx:nx, cy:ny, r:12, fill:"#fff", opacity:.24}, svg); el("circle", {cx:nx, cy:ny, r:5, fill:"#fff"}, svg);
   const nt2 = el("text", {x:nx+8, y:T+12, class:"tick", fill:"#fff"}, svg); nt2.textContent = "now"; if(nx > W - 48){ nt2.setAttribute("x", nx-8); nt2.setAttribute("text-anchor", "end"); }
   const cross = el("line", {y1:T, y2:T+ih, stroke:cssv("--ink"), opacity:0}, svg);
   const hit = el("rect", {x:L, y:T, width:W-L-R, height:ih, fill:"transparent"}, svg);
