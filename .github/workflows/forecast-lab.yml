@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 300
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,6 +29,12 @@ jobs:
           path: forecast/wx_cache
           key: wx-lab-none
           restore-keys: wx-
+      - uses: actions/download-artifact@v4
+        with:
+          name: lab-results
+          run-id: 52022745072
+          github-token: ${{ github.token }}
+          path: forecast/prev
       - name: Run lab
         working-directory: forecast
         run: python -u ${{ inputs.script }} 2>&1 | grep -v -i "warning\|frame.insert\|return w.drop"
