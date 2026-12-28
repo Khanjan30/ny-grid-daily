@@ -34,7 +34,7 @@
     --gw:24%; --hw:64%; background-color:#17305c;
     --s1:#17457a; --s2:#22609b; --s3:#6fa5cd; --glow:rgba(255,240,200,.40); --halo:rgba(150,210,255,.32);
     --ink:#fff; --ink2:rgba(255,255,255,.88); --ink3:rgba(255,255,255,.80); --hair:rgba(255,255,255,.20); --axis:rgba(255,255,255,.44);
-    --surface:#0c1836; --raise:rgba(255,255,255,.14); --clean:#7ff0dc; --chpe:#9be4ff; --warn-ink:#ffc88f; --focus:#fff; --pz-nyc:#9be4ff; --won:#2fd08f;
+    --surface:#0c1836; --raise:rgba(255,255,255,.14); --clean:#7ff0dc; --chpe:#9be4ff; --warn-ink:#ffc88f; --focus:#fff; --pz-nyc:#9be4ff; --won:#2fd08f; --lost:#ff5a63; --won-ink:#6ff0b8; --lost-ink:#ff9ea3;
     position:relative; isolation:isolate; overflow:hidden; color:var(--ink); padding-top:112px;
     background-image:radial-gradient(var(--gw) 40% at var(--glowx,70%) 88%,var(--glow),transparent 72%),radial-gradient(var(--hw) 72% at var(--glowx,70%) 88%,var(--halo),transparent 72%),linear-gradient(var(--s1),var(--s2) 56%,var(--s3));
   }
@@ -42,6 +42,8 @@
   [data-sky="dawn"] .sky{--s1:#142048;--s2:#3c3f78;--s3:#c47a6c;--glow:rgba(255,196,140,.48);--halo:rgba(240,130,140,.32)}
   [data-sky="dusk"] .sky{--s1:#11183f;--s2:#3f3670;--s3:#c9705a;--glow:rgba(255,178,100,.56);--halo:rgba(230,96,110,.40)}
   [data-sky="day"] #tabCmp .sky{--s1:#123a68;--s2:#174a7c;--s3:#1f5a90;--glow:rgba(255,240,200,.08);--halo:rgba(150,210,255,.12)}
+  [data-sky="dawn"] #tabCmp .sky{--s2:#2b3166;--s3:#4d477e;--glow:rgba(255,196,140,.16);--halo:rgba(240,130,140,.12)}
+  [data-sky="dusk"] #tabCmp .sky{--s2:#2a2a60;--s3:#553a72;--glow:rgba(255,178,100,.16);--halo:rgba(230,96,110,.12)}
   .glass{background:rgba(12,22,56,.40);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 32px rgba(4,10,30,.24);border-radius:16px}
   @media(prefers-reduced-transparency:reduce){.glass{background:#0f1c40;-webkit-backdrop-filter:none;backdrop-filter:none}}
 
@@ -206,13 +208,30 @@
   /* full-width bars */
   .obar{display:flex;height:128px;gap:2px}
   .obar span{display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 16px;font-size:var(--t4);line-height:16px;font-weight:500;overflow:hidden} .obar span:not(:empty){padding:0 8px 16px 16px} .obar b{font:600 var(--t2)/32px var(--disp)} .obar span{min-width:2px;background-image:linear-gradient(rgba(255,255,255,.20),rgba(255,255,255,0) 48%,rgba(6,14,38,.20))}
-  .strip-days{display:flex;height:192px;padding:0}
-  .sday{flex:1 1 0;min-width:0;padding:0;border:0;background:none;cursor:pointer;position:relative}
-  .sday:hover,.sday[aria-pressed="true"]{background:linear-gradient(transparent,rgba(255,255,255,.20) 50%,transparent)}
-  .sday::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(255,255,255,.56)}
-  .sday i{position:absolute;left:16%;right:16%;border-radius:4px} .sday.won i{bottom:50%;background:var(--won)} .sday.lost i{top:50%;background:var(--gas)} .sday.tied i{left:50%;right:auto;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#17244c;border:2px solid #fff}
+  /* each day: the gap sits on the tip of its bar. Green with a plus is a win, red in brackets is a loss */
+  .strip-days{position:relative;display:flex;height:272px;padding:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.32) transparent}
+  .sday{flex:1 0 48px;min-width:0;padding:0;border:0;background:none;color:inherit;cursor:pointer;display:flex;flex-direction:column}
+  .sday:hover,.sday[aria-pressed="true"]{background:linear-gradient(transparent,rgba(255,255,255,.16) 48%,transparent)}
+  .sday:focus-visible{outline-offset:-2px}
+  .sday .trk{position:relative;flex:1;display:block}
+  .sday .trk::before{content:"";position:absolute;left:0;right:0;top:var(--z);height:1px;background:rgba(255,255,255,.40)}
+  .sday i{position:absolute;left:20%;right:20%}
+  .sday.won i{bottom:calc(100% - var(--z));border-radius:4px 4px 0 0;background:linear-gradient(var(--won),color-mix(in srgb,var(--won) 32%,transparent));box-shadow:inset 0 2px 0 var(--won-ink)}
+  .sday.lost i{top:var(--z);border-radius:0 0 4px 4px;background:linear-gradient(color-mix(in srgb,var(--lost) 32%,transparent),var(--lost));box-shadow:inset 0 -2px 0 var(--lost-ink)}
+  .sday.tied i{left:50%;right:auto;top:var(--z);width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#17244c;border:2px solid #fff}
+  .sday b{position:absolute;left:0;right:0;text-align:center;white-space:nowrap;font:600 var(--t4)/16px var(--disp);font-variant-numeric:tabular-nums}
+  .sday.won b{bottom:calc(100% - var(--z) + var(--h) + 6px);color:var(--won-ink)} .sday.lost b{top:calc(var(--z) + var(--h) + 6px);color:var(--lost-ink)} .sday.tied b{bottom:calc(100% - var(--z) + 14px);color:var(--ink2)}
+  .sday small{flex:none;font:500 var(--t4)/16px var(--text);font-variant-numeric:tabular-nums;color:var(--ink3);padding:8px 0 16px;white-space:nowrap}
+  .sday[aria-pressed="true"] small{color:#fff;font-weight:700}
+  @media(prefers-reduced-motion:no-preference){
+    .strip-days.enter .sday i{animation:grow .56s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--n)*16ms)} .strip-days.enter .sday.won i{transform-origin:bottom} .strip-days.enter .sday.lost i{transform-origin:top}
+    .strip-days.enter .sday b{animation:show .32s ease-out both;animation-delay:calc(var(--n)*16ms + 320ms)}
+  }
+  @keyframes grow{from{transform:scaleY(0)}} @keyframes show{from{opacity:0}}
+  .strip-note{font-size:var(--t4);line-height:16px;color:var(--ink2)} .strip-note b{font:600 var(--t4)/16px var(--disp)} .strip-note .w{color:var(--won-ink)} .strip-note .l{color:var(--lost-ink)}
+  #stripCard{position:relative}
+  .day-tip{right:auto;width:232px;margin:0;pointer-events:none} .day-tip b{display:block;font:600 var(--t3)/24px var(--disp)} .day-tip span{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;padding-top:8px}
   .sky .strip-key i.ring{width:12px;height:12px;border-radius:50%;background:#17244c;border:2px solid #fff;box-shadow:none}
-  .strip-ends{display:flex;justify-content:space-between;font-size:var(--t4);line-height:16px;color:var(--ink2);padding:8px 16px 24px}
 
   /* details, tips, loading */
   details.more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:16px;padding:16px 24px;border-radius:16px;background:var(--surface);box-shadow:var(--lift);font-weight:600;text-align:center}
@@ -238,7 +257,7 @@
     .topbar{height:120px;margin-bottom:-120px;padding:8px 0} .topbar-in{height:auto;flex-wrap:wrap;gap:0 8px;padding:8px} .logo{padding-left:8px}
     .topbar .tabs{order:3;width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px} .topbar .seg button{padding:4px;white-space:normal;border-radius:8px;height:40px;min-width:0}
     .sky{padding-top:136px;--gw:240px;--hw:480px} .hero-in{gap:24px} .hero-top{gap:24px} .card,.glass.panel{padding:16px}
-    .kpi-v small{font-size:var(--t4)} .obar{height:112px} .obar span:not(:empty){padding:0 4px 8px 8px} .strip-days{height:144px}
+    .kpi-v small{font-size:var(--t4)} .obar{height:112px} .obar span:not(:empty){padding:0 4px 8px 8px} .strip-days{height:240px} .sday{flex-basis:52px}
     #tabNow .sky{display:flex;flex-direction:column;align-items:stretch} #tabNow .hero-in,#tabNow .hero-top{display:contents}
     #tabNow .hero-text{order:1;padding:0 var(--gut)} #nowStage{order:2;padding-top:8px} #todayScore{order:3;margin:8px var(--gut) 16px;z-index:1} #nowKpiWrap{order:4;padding:0 0 24px}
     .range-label{width:100%}
@@ -473,9 +492,8 @@
         <div class="seg" id="cmpArea"><button data-a="load" aria-pressed="true">New York State</button><button data-a="nyc">New York City</button></div></div></div>
     </div>
     <div id="stripCard" hidden>
-      <div class="wrap hero-note"><div class="chart-head" style="margin:0"><span class="hero-chart-title">Every day, won or lost</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="One bar per finished day. Up means our forecast was closer, down means the grid operator's was. A taller bar is a bigger gap. A ring is a tie: both misses round to the same number. Tap a day to see it below.">i</button></div><div class="strip-key" id="stripKey"></div></div>
+      <div class="wrap hero-note"><div class="chart-head" style="margin:0"><span class="hero-chart-title">Every day, won or lost</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="One bar per finished day. Up means our forecast was closer, down means the grid operator's was. The number is the gap between the two average misses, in percentage points. A plus is a win, brackets are a loss. A ring is a tie: both misses round to the same number. Tap a day to see it below.">i</button></div><div class="strip-key" id="stripKey"></div><p class="strip-note"><b class="w">+1.0%</b> means our miss was 1 point smaller. <b class="l">(1.0%)</b> means the grid operator's was.</p></div>
       <div class="strip-days" id="cmpStrip" role="group" aria-label="Result for each day"></div>
-      <div class="strip-ends"><span id="stripFrom"></span><span id="stripTo"></span></div>
     </div>
   </section>
   <div class="wrap below">
@@ -988,18 +1006,39 @@ const fin = d => d.actual && pub(d) && pub(d).score && d.score && d.score.operat
 // 1 = ours closer, -1 = operator closer, 0 = tie (both misses show as the same number)
 const duel = (ours, op) => ours.toFixed(1) === op.toFixed(1) ? 0 : ours < op ? 1 : -1;
 const dayDuel = (d, a) => duel(pub(d).score[a], d.score.operator[a]);
+function hideDay(){ const t = document.querySelector(".day-tip"); if(t) t.remove(); }
+function showDay(b, d, a, r, g){
+  hideDay(); const host = $("stripCard"), t = document.createElement("div"), h = document.createElement("b"), row = (n, v) => { const s = document.createElement("span"), e = document.createElement("strong"); e.textContent = v; s.append(n, e); return s; };
+  t.className = "tip day-tip"; t.setAttribute("aria-hidden", "true"); h.textContent = r > 0 ? `Won by ${g} points` : r < 0 ? `Lost by ${g} points` : "Tie";
+  t.append(fmtD(d.date, true), h, row("Our average miss", `${pub(d).score[a].toFixed(1)}%`), row("Grid operator's", `${d.score.operator[a].toFixed(1)}%`)); host.appendChild(t);
+  // the card sits above the bar, so it never covers the number it explains
+  const H = host.getBoundingClientRect(), B = b.getBoundingClientRect(), up = (r < 0 ? b.querySelector("i") : b.querySelector("b")).getBoundingClientRect().top - H.top;
+  t.style.left = `${Math.min(Math.max(B.left - H.left + B.width/2 - t.offsetWidth/2, 8), H.width - t.offsetWidth - 8)}px`;
+  t.style.top = `${up - t.offsetHeight - 8}px`;
+}
 function renderStrip(D, F, a){
   $("stripCard").hidden = !F.length; if(!F.length) return;
-  const days = F.slice(-60), gapOf = d => Math.abs(pub(d).score[a] - d.score.operator[a]), top = Math.max(...days.map(gapOf), .1), box = $("cmpStrip");
-  box.innerHTML = "";
-  days.forEach(d => { const r = dayDuel(d, a), i = D.indexOf(d), b = document.createElement("button"), bar = document.createElement("i");
-    b.type = "button"; b.className = `sday ${r > 0 ? "won" : r < 0 ? "lost" : "tied"}`; if(r) bar.style.height = `${Math.max(5, 46*gapOf(d)/top)}%`;
-    const txt = `${fmtD(d.date, true)}: ${r > 0 ? "ours closer" : r < 0 ? "grid operator closer" : "tie"}, ours ${pub(d).score[a].toFixed(1)}%, grid operator ${d.score.operator[a].toFixed(1)}%`;
-    b.title = txt; b.setAttribute("aria-label", txt); b.setAttribute("aria-pressed", i === CMP.i); b.appendChild(bar);
+  // the gap uses the rounded misses, so it always matches the numbers shown next to it
+  const r1 = v => +v.toFixed(1), days = F.slice(-60), gapOf = d => Math.abs(r1(pub(d).score[a]) - r1(d.score.operator[a])), box = $("cmpStrip");
+  const fresh = box.dataset.area !== a, was = box.scrollLeft; box.dataset.area = a; box.classList.toggle("enter", fresh);
+  box.innerHTML = ""; hideDay();
+  // the zero line moves so the tallest win and the deepest loss both use the room, with space left for their numbers
+  const most = w => Math.max(0, ...days.filter(d => dayDuel(d, a) === w).map(gapOf)), up = most(1), dn = most(-1), pad = 32, room = box.clientHeight - 40 - 2*pad, px = room/Math.max(up + dn, .1);
+  box.style.setProperty("--z", `${Math.round(pad + up*px)}px`);
+  days.forEach((d, n) => { const r = dayDuel(d, a), i = D.indexOf(d), g = gapOf(d).toFixed(1), b = document.createElement("button"), trk = document.createElement("span"), bar = document.createElement("i"), num = document.createElement("b"), day = document.createElement("small");
+    b.type = "button"; b.className = `sday ${r > 0 ? "won" : r < 0 ? "lost" : "tied"}`; b.style.setProperty("--n", n);
+    if(r){ const h = `${Math.max(4, Math.round(px*gapOf(d)))}px`; bar.style.height = h; b.style.setProperty("--h", h); }
+    num.textContent = r > 0 ? `+${g}%` : r < 0 ? `(${g}%)` : "Tie";
+    const dn = +d.date.slice(8); day.textContent = !n || dn === 1 ? fmtDs(d.date) : dn;
+    trk.className = "trk"; trk.append(bar, num); b.append(trk, day);
+    b.setAttribute("aria-label", `${fmtD(d.date, true)}: ${r > 0 ? `ours closer by ${g} points` : r < 0 ? `grid operator closer by ${g} points` : "tie"}, ours ${pub(d).score[a].toFixed(1)}%, grid operator ${d.score.operator[a].toFixed(1)}%`); b.setAttribute("aria-pressed", i === CMP.i);
+    b.onpointerenter = e => { if(e.pointerType === "mouse") showDay(b, d, a, r, g); }; b.onpointerleave = hideDay; b.onfocus = () => { if(b.matches(":focus-visible")) showDay(b, d, a, r, g); }; b.onblur = hideDay;
     b.onclick = () => { CMP.i = i; renderCmp(); $("cmpStrip").querySelector('[aria-pressed="true"]').focus({preventScroll:true}); }; box.appendChild(b); });
-  $("stripFrom").textContent = fmtDs(days[0].date); $("stripTo").textContent = fmtDs(days[days.length-1].date);
+  // on narrow screens the row scrolls: keep its place, and keep the chosen day in view
+  const on = box.querySelector('[aria-pressed="true"]'); box.scrollLeft = was;
+  if(on){ const l = on.offsetLeft, w = on.offsetWidth; if(l < box.scrollLeft) box.scrollLeft = l - w; else if(l + w > box.scrollLeft + box.clientWidth) box.scrollLeft = l + 2*w - box.clientWidth; }
   const key = $("stripKey"); key.innerHTML = "";
-  [["--won", "Ours closer", 1], ["--gas", "Grid operator closer", -1], ["", "Tie", 0]].forEach(([c, n, r]) => { const k = days.filter(d => dayDuel(d, a) === r).length; if(!k && !r) return;
+  [["--won", "Ours closer", 1], ["--lost", "Grid operator closer", -1], ["", "Tie", 0]].forEach(([c, n, r]) => { const k = days.filter(d => dayDuel(d, a) === r).length; if(!k && !r) return;
     const sp = document.createElement("span"), i = document.createElement("i"); if(c) i.style.background = `var(${c})`; else i.className = "ring"; sp.append(i, `${n}: ${k}`); key.appendChild(sp); });
 }
 async function openCmp(){
