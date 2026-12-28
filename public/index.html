@@ -229,6 +229,7 @@
   }
   @keyframes grow{from{transform:scaleY(0)}} @keyframes show{from{opacity:0}}
   .strip-note{font-size:var(--t4);line-height:16px;color:var(--ink2)} .strip-note b{font:600 var(--t4)/16px var(--disp)} .strip-note .w{color:var(--won-ink)} .strip-note .l{color:var(--lost-ink)}
+  .sday.next{cursor:default;text-align:center} .sday.next:hover{background:none} .sday.next i{bottom:calc(100% - var(--z));height:28px;border:1px dashed var(--ink3);border-bottom:0;border-radius:4px 4px 0 0} .sday.next b{bottom:calc(100% - var(--z) + 34px);color:var(--ink2)}
   #stripCard{position:relative}
   .day-tip{right:auto;width:232px;margin:0;pointer-events:none} .day-tip b{display:block;font:600 var(--t3)/24px var(--disp)} .day-tip span{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;padding-top:8px}
   .sky .strip-key i.ring{width:12px;height:12px;border-radius:50%;background:#17244c;border:2px solid #fff;box-shadow:none}
@@ -492,7 +493,7 @@
         <div class="seg" id="cmpArea"><button data-a="load" aria-pressed="true">New York State</button><button data-a="nyc">New York City</button></div></div></div>
     </div>
     <div id="stripCard" hidden>
-      <div class="wrap hero-note"><div class="chart-head" style="margin:0"><span class="hero-chart-title">Every day, won or lost</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="One bar per finished day. Up means our forecast was closer, down means the grid operator's was. The number is the gap between the two average misses, in percentage points. A plus is a win, brackets are a loss. A ring is a tie: both misses round to the same number. Tap a day to see it below.">i</button></div><div class="strip-key" id="stripKey"></div><p class="strip-note"><b class="w">+1.0%</b> means our miss was 1 point smaller. <b class="l">(1.0%)</b> means the grid operator's was.</p></div>
+      <div class="wrap hero-note"><div class="chart-head" style="margin:0"><span class="hero-chart-title">Every day, won or lost</span><button class="info" type="button" aria-label="What does this mean?" aria-expanded="false" data-tip="One bar per finished day. Up means our forecast was closer, down means the grid operator's was. The number is the gap between the two average misses, in percentage points. A plus is a win, brackets are a loss. A ring is a tie: both misses round to the same number. Tap a day to see it below.">i</button></div><div class="strip-key" id="stripKey"></div><p class="strip-note"><b class="w">+1.0%</b> means our miss was 1 point smaller. <b class="l">(1.0%)</b> means the grid operator's was.</p><p class="strip-note" id="stripNext" hidden></p></div>
       <div class="strip-days" id="cmpStrip" role="group" aria-label="Result for each day"></div>
     </div>
   </section>
@@ -1034,6 +1035,14 @@ function renderStrip(D, F, a){
     b.setAttribute("aria-label", `${fmtD(d.date, true)}: ${r > 0 ? `ours closer by ${g} points` : r < 0 ? `grid operator closer by ${g} points` : "tie"}, ours ${pub(d).score[a].toFixed(1)}%, grid operator ${d.score.operator[a].toFixed(1)}%`); b.setAttribute("aria-pressed", i === CMP.i);
     b.onpointerenter = e => { if(e.pointerType === "mouse") showDay(b, d, a, r, g); }; b.onpointerleave = hideDay; b.onfocus = () => { if(b.matches(":focus-visible")) showDay(b, d, a, r, g); }; b.onblur = hideDay;
     b.onclick = () => { CMP.i = i; renderCmp(); $("cmpStrip").querySelector('[aria-pressed="true"]').focus({preventScroll:true}); }; box.appendChild(b); });
+  // the next day to be scored: results are saved a little after 2 AM New York time, then the site updates
+  const ny = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {timeZone:"America/New_York", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", hourCycle:"h23"}).formatToParts(new Date()).map(q => [q.type, q.value])), today = `${ny.year}-${ny.month}-${ny.day}`;
+  const nx = D.find(d => d.date > days[days.length-1].date && d.date <= today), next = $("stripNext"); next.hidden = !nx;
+  if(nx){
+    const c = document.createElement("div"), trk = document.createElement("span"), num = document.createElement("b"), day = document.createElement("small"), late = nx.date < today && +ny.hour >= 4;
+    c.className = "sday next"; c.setAttribute("aria-hidden", "true"); trk.className = "trk"; num.textContent = late ? "Late" : "Soon"; day.textContent = +nx.date.slice(8); trk.append(document.createElement("i"), num); c.append(trk, day); box.appendChild(c);
+    next.textContent = late ? `${fmtDs(nx.date)} is over, but its result is running late.` : nx.date < today ? `${fmtDs(nx.date)} ended at midnight. Its result arrives around 2:30 AM, New York time.` : `${fmtDs(nx.date)} is still under way. Its result arrives around 2:30 AM, New York time.`;
+  }
   // on narrow screens the row scrolls: keep its place, and keep the chosen day in view
   const on = box.querySelector('[aria-pressed="true"]'); box.scrollLeft = was;
   if(on){ const l = on.offsetLeft, w = on.offsetWidth; if(l < box.scrollLeft) box.scrollLeft = l - w; else if(l + w > box.scrollLeft + box.clientWidth) box.scrollLeft = l + 2*w - box.clientWidth; }
