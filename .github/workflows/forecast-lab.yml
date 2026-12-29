@@ -5,7 +5,7 @@ on:
     inputs:
       script:
         description: Not used on this branch
-        default: peaks.py
+        default: buyers.py
 permissions:
   contents: read
   actions: read
@@ -18,7 +18,5 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -q pandas
-      - uses: actions/download-artifact@v4
-        with: {pattern: "v4-*", run-id: 52029698541, github-token: "${{ github.token }}", path: forecast/prev}
       - working-directory: forecast
-        run: python -W ignore -u peaks.py
+        run: python -W ignore -u buyers.py
