@@ -1,39 +1,21 @@
-# Experiments only: runs forecast/lab2.py and uploads its results as a download.
-# It never commits to the repo and never touches the live forecast or its ledger.
+# Experiments only. Never commits to the repo and never touches the live forecast or its ledger.
 name: Forecast lab (experiments)
 on:
   workflow_dispatch:
     inputs:
       script:
-        description: Lab script to run
-        default: lab4.py
-concurrency:
-  group: forecast-lab
-  cancel-in-progress: false
+        description: Not used on this branch
+        default: cost_check.py
+permissions:
+  contents: read
 jobs:
-  lab:
+  run:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
-    permissions:
-      contents: read
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install pandas numpy scikit-learn holidays pyarrow
-      - name: Reuse the live model's downloaded weather and demand history (read only)
-        uses: actions/cache/restore@v4
-        with:
-          path: forecast/wx_cache
-          key: wx-lab-none
-          restore-keys: wx-
-      - name: Run lab
-        working-directory: forecast
-        run: python -u ${{ inputs.script }} 2>&1 | grep -v -i "warning\|frame.insert\|return w.drop"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: lab-results
-          path: forecast/lab*_results.json
-          if-no-files-found: warn
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas numpy
+      - working-directory: forecast
+        run: python -W ignore -u cost_check.py
