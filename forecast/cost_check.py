@@ -11,11 +11,11 @@ def get(u):
 def month(folder, suffix, m):
     z = zipfile.ZipFile(io.BytesIO(get(f"{B}/{folder}/{m}{suffix}_csv.zip")))
     fr = {n[:8]: pd.read_csv(io.BytesIO(z.read(n))) for n in sorted(z.namelist())}
-    for day in L:
-        k = day.replace("-", "")
-        if k[:6] == m[:6] and (k not in fr or "N.Y.C." not in set(fr[k].get("Name", pd.Series(dtype=str)))):
-            try: fr[k] = pd.read_csv(io.BytesIO(get(f"{B}/{folder}/{k}{suffix}.csv"))); print("DAILY", folder, k, len(fr[k]))
-            except Exception as x: print("NODAILY", folder, k, repr(x)[:80])
+    miss = [k for k in fr if "N.Y.C." not in set(fr[k].get("Name", pd.Series(dtype=str)).astype(str))]
+    want = [d.replace("-", "") for d in L if d.replace("-", "")[:6] == m[:6]]
+    gone = [k for k in want if k not in fr]
+    if miss or gone: print("GAP", folder, m, "no city rows:", miss, "not in bundle:", gone)
+    if miss: print("SAMPLE", list(fr[miss[0]].columns), fr[miss[0]].head(3).to_string())
     for v in fr.values(): v.columns = [c.strip() for c in v.columns]
     out = pd.concat([v.assign(file=k) for k, v in fr.items()])
     out.columns = [c.strip() for c in out.columns]
