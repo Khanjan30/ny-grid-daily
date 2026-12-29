@@ -5,14 +5,18 @@ on:
     inputs:
       script:
         description: Not used on this branch
-        default: diag.py
+        default: lab7.py
 permissions:
   contents: read
   actions: read
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        year: [2024, 2025, 2026]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,8 +24,5 @@ jobs:
       - run: pip install -q pandas numpy scikit-learn holidays pyarrow
       - uses: actions/cache/restore@v4
         with: {path: forecast/wx_cache, key: wx-lab-none, restore-keys: wx-}
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with: {name: v4-2026, run-id: 52029698541, github-token: "${{ github.token }}", path: forecast/prev}
       - working-directory: forecast
-        run: python -W ignore -u diag.py
+        run: python -W ignore -u lab7.py ${{ matrix.year }}
