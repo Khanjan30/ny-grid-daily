@@ -5,17 +5,23 @@ on:
     inputs:
       script:
         description: Not used on this branch
-        default: cost_check.py
+        default: diag.py
 permissions:
   contents: read
+  actions: read
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install -q pandas numpy
+      - run: pip install -q pandas numpy scikit-learn holidays pyarrow
+      - uses: actions/cache/restore@v4
+        with: {path: forecast/wx_cache, key: wx-lab-none, restore-keys: wx-}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: {name: v4-2026, run-id: 52029698541, github-token: "${{ github.token }}", path: forecast/prev}
       - working-directory: forecast
-        run: python -W ignore -u cost_check.py
+        run: python -W ignore -u diag.py
