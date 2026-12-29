@@ -41,17 +41,20 @@ for m in ["20260601","20260701","20260801","20260901","20261001","20261101","202
             if len(D) != 24 or (R is not None and len(R) != 24): print("SKIP", day, len(D), 0 if R is None else len(R)); continue
             q = r5[(r5.file == k) & (r5.Name == "N.Y.C.")].copy(); q["t"] = pd.to_datetime(q["Time Stamp"]); q = q.sort_values("t").drop_duplicates("t")
             l = p5[(p5.file == k) & (p5.Name == "N.Y.C.")].copy(); l["t"] = pd.to_datetime(l["Time Stamp"]); l = l.dropna(subset=["Load"]).sort_values("t")
+            no5 = len(l) == 0
+            if no5: l = pd.DataFrame({"t": pd.to_datetime([f"{day} {h:02d}:30" for h in range(24)]), "Load": np.array(e["actual"]["nyc"], float)})
             d0 = pd.Timestamp(day); T = (q.t - d0).dt.total_seconds().to_numpy() / 3600; P = q[pc].to_numpy(float)
             lt = (l.t - d0).dt.total_seconds().to_numpy() / 3600; lv = l.Load.to_numpy(float)
             start = np.r_[0, T[:-1]]; dt = T - start; hr = np.minimum(np.floor((start + T) / 2), 23).astype(int)
             a = np.array([lv[(lt > s + 1e-6) & (lt <= t + 1e-6)].mean() if ((lt > s + 1e-6) & (lt <= t + 1e-6)).any() else np.interp(t, lt, lv) for s, t in zip(start, T)])
+            if no5: a = np.array(e["actual"]["nyc"], float)[hr]
             R5 = np.array([np.sum(P[hr == h] * dt[hr == h]) / np.sum(dt[hr == h]) for h in range(24)])
             A5 = np.array([np.sum(a[hr == h] * dt[hr == h]) / np.sum(dt[hr == h]) for h in range(24)])
             A = np.array(e["actual"]["nyc"], float)
             if R is None: R = R5
             b = bid[(bid.file == k) & (bid[bn] == "N.Y.C.")]
             num = {c: b[c].to_numpy(float) for c in b.columns if c not in ("Time Stamp","Time Zone",bn,"PTID","file")}
-            r = {"d": day, "kind": e["kind"], "price_gap": round(float(np.abs(R5 - R).max()), 2), "load_gap": round(float(np.abs(A5 - A).mean()), 1), "cover": round(float(dt.sum()), 2), "bill": round(float(A @ D)), "rebuilt": hourly_missing}
+            r = {"d": day, "kind": e["kind"], "price_gap": round(float(np.abs(R5 - R).max()), 2), "load_gap": round(float(np.abs(A5 - A).mean()), 1), "cover": round(float(dt.sum()), 2), "bill": round(float(A @ D)), "rebuilt": hourly_missing, "no5": no5}
             for s in ("model", "operator"):
                 F = np.array(e[s]["nyc"], float)
                 r[s] = [round(float((A - F) @ (R - D))), round(float(np.sum((a - F[hr]) * P * dt) - (A5 - F) @ D)), round(float(np.maximum(A - F, 0).sum())), round(float(np.maximum(F - A, 0).sum()))]
